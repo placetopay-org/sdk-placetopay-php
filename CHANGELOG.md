@@ -7,6 +7,16 @@
 - Reverse uses the `api/transaction` endpoint.
 
 ### Added
+- `Gateway` client for the Gateway API, with the same settings and always digesting with sha256:
+  - `process()`: `POST gateway/process`, charges a card or a token without redirection, with `action` `checkin` to hold the funds and `payment.dispersion` to split it.
+  - `information()` and `interests()`: `POST gateway/information` and `gateway/interests`, credits, installments and their value for a card number or a token.
+  - `query()`: `POST gateway/query`, by internal reference.
+  - `search()`: `POST gateway/search`, by the merchant reference and amount.
+  - `transaction()` with the `GatewayAction` enum and the shortcuts `reverse()`, `refund()`, `checkout()`, `reauthorize()`, `confirm()` and `cancel()`.
+  - `reverse()`, `refund()`, `checkout()` and `reauthorize()` take the optional `authorization` of the original transaction, the service rejects them with "El código de autorización no concuerda" when it does not match.
+- `Card` entity (`number`, `expiration`, `cvv`) and `otp` on `Instrument`.
+- `kind` on `Credit` and `CreditOption`, for the providers that identify the credit by its kind and installment (Paystudio TS). `CreditOption` also reads the options that come with a single `installment`.
+- `examples/basic/gateway.php` and `examples/basic/recurring.php`.
 - `cancelSession()`: `POST /api/session/{requestId}/cancel`.
 - `transaction()` with the actions of `POST /api/transaction` (`TransactionAction` enum) and the shortcuts `checkout()`, `reauthorize()`, `confirm()` and `cancelTransaction()`.
 - `invalidateToken()`: `POST /api/instrument/invalidate`.
@@ -20,6 +30,9 @@
 - `algorithm` setting (`sha256` or `sha1`) for the tranKey digest.
 
 ### Changed
+- The logger masks the card number, cvv, pin, otp and password of the instrument.
+- The request logic of `RestCarrier` moved to the `SendsRequests` trait, shared with the `GatewayCarrier`.
+- `examples/bootstrap.php` uses `baseUrl`, the removed `url` and `type` settings made the examples fail.
 - `ReverseResponse` extends the new `TransactionResponse`.
 - `Carrier` declares the new operations, custom carriers must implement them.
 - `Status::reason()` returns `''` when the service sends `null` instead of failing.

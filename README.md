@@ -4,9 +4,11 @@ With this code you will be able to quickly connect with the PlacetoPay Checkout 
 
 In order to see more comprehensive examples of how it works, please refer to the examples and the [documentation](https://docs-gateway.placetopay.com/)
 
-## Migration guide
+### Migration from version 1
 
-See [Upgrading to the PHP 8.1 version](#upgrading-to-the-php-81-version) at the end of this document for the breaking changes introduced by this version.
+- [ ] Change the settings parameter `url` for `baseUrl`
+- [ ] If you have set the `timeout` for rest then change it to the root of the settings
+- [ ] `PlacetoPayServiceException` is thrown instead of returning an ERROR status response
 
 ## Installation
 
@@ -167,60 +169,57 @@ $placetopay->collect([
 $placetopay->invalidateToken($instrument)->isSuccessful();
 ```
 
-## Upgrading to the PHP 8.1 version
+## Gateway: direct payments
 
-This version requires **PHP 8.1 or higher** and introduces the following breaking changes. Integrations that only use
-the `PlacetoPay` class with arrays (`request`, `query`, `collect`, `reverse`, `readNotification`) need to review mostly
-the items marked with :warning:.
+`PlacetoPay\PlacetoPaySdk\Gateway` charges a card or a token without redirecting the user. It takes the same settings, with the `baseUrl` of the Gateway API (not Checkout) and the credentials of a site enabled for it. Its requests are always digested with sha256.
 
-### Settings
-
-- [ ] Change the settings parameter `url` for `baseUrl`
-- [ ] If you have set the `timeout` for rest then change it to the root of the settings
-- [ ] :warning: `PlacetoPayServiceException` is thrown instead of returning an `ERROR` status response, wrap the calls in a `try/catch`
-
-### Entities are built with PHP 8 constructors
-
-Entities and messages no longer receive an array in the constructor. They use constructor property promotion with
-named arguments, and each one exposes a `fromArray()` factory that maps the service representation.
+Sending the card data requires the merchant to be PCI DSS compliant. The card number, cvv, pin, otp and password are masked on the logs.
 
 ```php
-// Before
-$person = new Person(['name' => 'John', 'document' => '1040035000', 'documentType' => 'CC']);
-$request = new RedirectRequest($data);
+$gateway = new PlacetoPay\PlacetoPaySdk\Gateway([
+    'login' => 'YOUR_LOGIN',
+    'tranKey' => 'YOUR_TRANSACTIONAL_KEY',
+    'baseUrl' => 'https://THE_GATEWAY_URL',
+]);
 
-// After
-$person = Person::fromArray(['name' => 'John', 'document' => '1040035000', 'documentType' => 'CC']);
-$person = new Person(name: 'John', document: '1040035000', documentType: 'CC');
-$request = RedirectRequest::fromArray($data);
+$card = ['number' => '4110760000000081', 'expiration' => '12/29', 'cvv' => '123'];
+
+// Credits and installments available for the card (a token works too)
+$credit = $gateway->information(['instrument' => ['card' => $card]])->credits()[0]->toCredit(3);
+
+// Value of each installment
+$gateway->interests([
+    'instrument' => ['card' => $card, 'credit' => $credit],
+    'payment' => ['reference' => $reference, 'amount' => ['currency' => 'CLP', 'total' => 15000]],
+])->installment();
+
+// Charge it, with 'action' => 'checkin' the funds are only held
+$transaction = $gateway->process([
+    'payer' => ['documentType' => 'CLRUT', 'document' => '11.111.111-1', 'name' => 'John', 'surname' => 'Doe', 'email' => 'john@doe.com'],
+    'instrument' => ['card' => $card, 'credit' => $credit],
+    'payment' => ['reference' => $reference, 'description' => 'Order', 'amount' => ['currency' => 'CLP', 'total' => 15000]],
+    'ipAddress' => '127.0.0.1',
+    'userAgent' => 'Mozilla/5.0 ...',
+]);
+
+$transaction->isApproved();
+$transaction->internalReference(); // Store it to operate the transaction later
+$transaction->processUrl(); // When the payment needs the user on another page (3DS, OTP...)
 ```
 
-- [ ] Replace every `new Entity($array)` with `Entity::fromArray($array)` or with named arguments
-- [ ] `Notification` is created with `Notification::fromArray($data, $tranKey)` (or `$placetopay->readNotification($data)`)
-- [ ] `CollectRequest` receives `instrument` and `provider`, any other named argument is forwarded to `RedirectRequest`
-- [ ] The `LoaderTrait` and the `Entity::load()` / `Entity::loadEntity()` methods were removed, if you extended an entity map the attributes in your own `fromArray()`
-- [ ] `Credit` requires the `installment` when built with its constructor, use `Credit::oneInstallment()` for a single installment. `code()`, `type()` and `groupCode()` return `?string`
-- [ ] `Token::installments()` returns `?int` instead of a string
+Split the charge among several agreements with `payment.dispersion`, each one comes back on `$transaction->dispersion()` or `$transaction->dispersionFor($agreement)`.
 
-### Statuses and document types are enums
+```php
+$gateway->query($internalReference);
+$gateway->search($reference, ['currency' => 'CLP', 'total' => 15000])->transactions(); // When the internalReference was lost
 
-- [ ] Replace the `Status::ST_*` constants with the `StatusType` enum, e.g. `Status::ST_APPROVED` → `StatusType::APPROVED->value`
-- [ ] Use `$status->type()` to obtain the `StatusType` of a status, unknown values resolve to `StatusType::UNKNOWN` through `StatusType::fromName()`
-- [ ] `Status::quick()` accepts a `StatusType` or a string
-- [ ] Replace the `DocumentHelper::TYPE_*` constants with the `DocumentType` enum, e.g. `DocumentHelper::TYPE_CC` → `DocumentType::CC->value`. The validation patterns are available through `DocumentType::pattern()`, `isValid()` and `isBusiness()`
+// The authorization of the original transaction is optional, send it when the service requires it to match
+$gateway->reverse($internalReference, $authorization);
+$gateway->refund($internalReference, ['currency' => 'CLP', 'total' => 5000], $authorization); // Without an amount, the whole transaction
+$gateway->checkout($internalReference, ['currency' => 'CLP', 'total' => 12000], $authorization); // Capture a checkin
+$gateway->reauthorize($internalReference, ['currency' => 'CLP', 'total' => 20000], $authorization);
+$gateway->confirm($internalReference);
+$gateway->cancel($internalReference);
+```
 
-### Identifiers are integers
-
-- [ ] `PlacetoPay::query()` receives an `int` request id
-- [ ] `PlacetoPay::reverse()` receives the `int` internal reference of the transaction, it now uses the `api/transaction` endpoint
-- [ ] `RedirectResponse::requestId()` and `RedirectInformation::requestId()` return `?int`, `Notification::requestId()` returns `int`
-- [ ] `Transaction::internalReference()` returns `?int`
-
-### Stricter signatures
-
-- [ ] Setters and helpers are typed (`setReference(string)`, `setLocale(string)`, `setFactor(float)`, ...), passing a wrong type raises a `TypeError`
-- [ ] Fluent setters return `static`
-- [ ] Optional nested entities return nullable values, e.g. `Transaction::amount(): ?AmountConversion`, `AmountConversion::from(): ?AmountBase`
-- [ ] `CollectRequest::payer()` is inherited from `RedirectRequest` and returns `?Person`, the payer is still validated when the request is created
-- [ ] Attributes not provided take a default value (empty string, `0`, `false` or `null`) instead of being left uninitialized
-
+See [examples/basic/gateway.php](examples/basic/gateway.php), and [examples/basic/recurring.php](examples/basic/recurring.php) for a Checkout session with recurring payments.

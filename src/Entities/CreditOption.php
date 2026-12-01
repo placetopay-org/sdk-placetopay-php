@@ -12,6 +12,8 @@ class CreditOption extends Entity
     protected array $installments = [];
 
     /**
+     * The options identified by kind come one per installment, with "installment" instead of "installments".
+     *
      * @param array<int|string> $installments
      */
     public function __construct(
@@ -20,6 +22,7 @@ class CreditOption extends Entity
         protected string $groupCode = '',
         protected string $description = '',
         array $installments = [],
+        protected string $kind = '',
     ) {
         $this->installments = array_map('intval', $installments);
     }
@@ -31,7 +34,8 @@ class CreditOption extends Entity
             type: $data['type'] ?? '',
             groupCode: $data['groupCode'] ?? '',
             description: $data['description'] ?? '',
-            installments: $data['installments'] ?? [],
+            installments: $data['installments'] ?? (isset($data['installment']) ? [$data['installment']] : []),
+            kind: $data['kind'] ?? '',
         );
     }
 
@@ -63,6 +67,11 @@ class CreditOption extends Entity
         return $this->installments;
     }
 
+    public function kind(): string
+    {
+        return $this->kind;
+    }
+
     public function toCredit(int $installment): Credit
     {
         return new Credit(
@@ -70,6 +79,7 @@ class CreditOption extends Entity
             code: $this->code() !== '' ? $this->code() : null,
             type: $this->type() !== '' ? $this->type() : null,
             groupCode: $this->groupCode() !== '' ? $this->groupCode() : null,
+            kind: $this->kind(),
         );
     }
 
@@ -81,6 +91,7 @@ class CreditOption extends Entity
             'groupCode' => $this->groupCode(),
             'description' => $this->description(),
             'installments' => $this->installments(),
+            'kind' => $this->kind(),
         ]);
     }
 }

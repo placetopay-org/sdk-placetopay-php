@@ -31,6 +31,9 @@ class SearchResponse extends Entity
         );
     }
 
+    /**
+     * @return TransactionInformation[]
+     */
     public function transactions(): array
     {
         return $this->transactions;

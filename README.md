@@ -191,6 +191,26 @@ $gateway->interests([
     'payment' => ['reference' => $reference, 'amount' => ['currency' => 'CLP', 'total' => 15000]],
 ])->installment();
 
+// Mall (dispersion): send the agreements on 'dispersions', each one comes back with its own credits and interests.
+// The credit of each agreement goes on its 'instrument', without one the credit of the parent applies.
+$mall = [
+    'instrument' => ['card' => $card],
+    'payment' => ['reference' => $reference, 'amount' => ['currency' => 'CLP', 'total' => 1500]],
+    'dispersions' => [
+        ['payment' => ['agreementType' => 'MERCHANT', 'reference' => "{$reference}-1", 'amount' => ['currency' => 'CLP', 'total' => 500]]],
+        ['payment' => ['agreement' => 12, 'agreementType' => 'MERCHANT', 'reference' => "{$reference}-2", 'amount' => ['currency' => 'CLP', 'total' => 1000]]],
+    ],
+];
+$credits = $gateway->information($mall)->dispersions()[1]->credits(); // DispersionInformation per agreement
+$mall['dispersions'][1]['instrument'] = ['credit' => $credits[0]->toCredit(3)];
+$interests = $gateway->interests($mall)->dispersionFor(12); // null for the principal merchant
+$interests->installment();
+
+// Charge each store with the installments queried (like the installments of a Transbank mall): same reference,
+// amount and credit, plus the interestQueryCode of its query, the Gateway signs the code with them
+$mall['dispersions'][1]['metadata'] = ['interestQueryCode' => $interests->interestQueryCode()];
+$gateway->process(['payer' => $payer, ...$mall])->dispersionFor(12)->isApproved();
+
 // Charge it, with 'action' => 'checkin' the funds are only held
 $transaction = $gateway->process([
     'payer' => ['documentType' => 'CLRUT', 'document' => '11.111.111-1', 'name' => 'John', 'surname' => 'Doe', 'email' => 'john@doe.com'],
@@ -230,7 +250,7 @@ $gateway->process([/* payer, payment... */ 'instrument' => ['token' => ['token' 
 $gateway->invalidateToken(['instrument' => ['token' => ['token' => $token]]])->isSuccessful();
 ```
 
-Split the charge among several agreements with `payment.dispersion`, each one comes back on `$transaction->dispersion()` or `$transaction->dispersionFor($agreement)`.
+Split the charge among several agreements with `dispersions` (each store with its own reference, credit and `interestQueryCode`, see the mall above) or with the legacy `payment.dispersion`, not both. Each one comes back on `$transaction->dispersion()` or `$transaction->dispersionFor($agreement)`, `null` for the principal merchant.
 
 ```php
 $gateway->query($internalReference);

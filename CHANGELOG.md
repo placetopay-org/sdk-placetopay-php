@@ -11,6 +11,8 @@
 - `Gateway` client for the Gateway API, with the same settings and always digesting with sha256:
   - `process()`: `POST gateway/process`, charges a card or a token without redirection, with `action` `checkin` to hold the funds and `payment.dispersion` to split it.
   - `information()` and `interests()`: `POST gateway/information` and `gateway/interests`, credits, installments and their value for a card number or a token.
+    With `dispersions` (a mall, `Message\Gateway\Dispersion`) each agreement comes back with its credits (`InstrumentInformation::dispersions()`, `DispersionInformation`) and its interests (`InterestsResponse::dispersions()` and `dispersionFor($agreement)`).
+  - `process()` also takes `dispersions`, each store with its own credit and `metadata.interestQueryCode` (multi credit), instead of `payment.dispersion`. `TransactionInformation::dispersionFor(null)` is the principal merchant.
   - `tokenize()`: `POST gateway/tokenize`, stores a card and returns its token (`TokenizeResponse::isTokenized()`), without charging it.
   - `invalidateToken()`: `POST gateway/invalidate`, by token or subtoken.
   - `query()`: `POST gateway/query`, by internal reference.

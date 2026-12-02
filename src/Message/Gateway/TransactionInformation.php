@@ -13,6 +13,9 @@ class TransactionInformation extends Entity
 {
     use StatusTrait;
 
+    /**
+     * @param TransactionInformation[] $dispersion
+     */
     public function __construct(
         Status $status,
         protected string $date = '',
@@ -207,15 +210,21 @@ class TransactionInformation extends Entity
         return (string)($this->redirection['processURL'] ?? '');
     }
 
+    /**
+     * @return TransactionInformation[]
+     */
     public function dispersion(): array
     {
         return $this->dispersion;
     }
 
-    public function dispersionFor(int $agreement): ?self
+    /**
+     * @param int|null $agreement null for the principal merchant (the site of the login)
+     */
+    public function dispersionFor(?int $agreement, string $agreementType = 'MERCHANT'): ?self
     {
         foreach ($this->dispersion() as $item) {
-            if ($item->agreement() === $agreement) {
+            if ($item->agreement() === $agreement && (!$item->agreementType() || $item->agreementType() === $agreementType)) {
                 return $item;
             }
         }

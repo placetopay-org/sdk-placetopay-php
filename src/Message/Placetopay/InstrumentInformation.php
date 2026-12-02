@@ -5,6 +5,7 @@ namespace PlacetoPay\PlacetoPaySdk\Message\Placetopay;
 use PlacetoPay\PlacetoPaySdk\Contracts\Entity;
 use PlacetoPay\PlacetoPaySdk\Entities\CreditOption;
 use PlacetoPay\PlacetoPaySdk\Entities\Status;
+use PlacetoPay\PlacetoPaySdk\Message\Gateway\DispersionInformation;
 use PlacetoPay\PlacetoPaySdk\Traits\StatusTrait;
 
 class InstrumentInformation extends Entity
@@ -15,6 +16,11 @@ class InstrumentInformation extends Entity
      * @var CreditOption[]
      */
     protected array $credits = [];
+
+    /**
+     * @var DispersionInformation[]
+     */
+    protected array $dispersions = [];
 
     private const REQUIREMENTS = [
         'displayInterest', 'requireOtp', 'requireCvv2', 'requirePockets', 'requireAvs',
@@ -27,6 +33,7 @@ class InstrumentInformation extends Entity
      * @param array<array{code: string, description: string}> $pockets
      * @param array<array{code: string, description: string}> $bankList
      * @param array<string, bool> $requirements
+     * @param array<DispersionInformation|array> $dispersions credits of each agreement, Gateway only
      */
     public function __construct(
         Status $status,
@@ -40,11 +47,16 @@ class InstrumentInformation extends Entity
         protected array $bankList = [],
         protected string $zipCodeFormat = '',
         protected array $requirements = [],
+        array $dispersions = [],
     ) {
         $this->status = $status;
         $this->credits = array_map(
             fn (CreditOption|array $credit) => $credit instanceof CreditOption ? $credit : CreditOption::fromArray($credit),
             $credits
+        );
+        $this->dispersions = array_map(
+            fn (DispersionInformation|array $dispersion) => $dispersion instanceof DispersionInformation ? $dispersion : DispersionInformation::fromArray($dispersion),
+            array_values($dispersions),
         );
     }
 
@@ -70,6 +82,7 @@ class InstrumentInformation extends Entity
             bankList: $data['bankList'] ?? [],
             zipCodeFormat: $data['zipCodeFormat'] ?? '',
             requirements: $requirements,
+            dispersions: array_values(array_filter($data['dispersions'] ?? [], 'is_array')),
         );
     }
 
@@ -130,6 +143,14 @@ class InstrumentInformation extends Entity
         return $this->zipCodeFormat;
     }
 
+    /**
+     * @return DispersionInformation[]
+     */
+    public function dispersions(): array
+    {
+        return $this->dispersions;
+    }
+
     public function displayInterest(): bool
     {
         return $this->requirements['displayInterest'] ?? false;
@@ -184,6 +205,7 @@ class InstrumentInformation extends Entity
             'bankList' => $this->bankList(),
             'zipCodeFormat' => $this->zipCodeFormat(),
             ...$this->requirements,
+            'dispersions' => array_map(fn (DispersionInformation $dispersion) => $dispersion->toArray(), $this->dispersions()),
         ]);
     }
 }

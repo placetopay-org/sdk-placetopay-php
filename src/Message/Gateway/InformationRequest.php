@@ -10,16 +10,27 @@ use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 class InformationRequest extends Entity
 {
     /**
-     * @throws PlacetoPayException
+     * @var Dispersion[]
+     */
+    protected array $dispersions = [];
+
+    /**
+     * @param array<Dispersion|array> $dispersions
      */
     public function __construct(
         protected Instrument $instrument,
         protected ?Payment $payment = null,
         protected string $locale = '',
+        array $dispersions = [],
     ) {
         if (!self::hasCardOrToken($instrument)) {
             throw PlacetoPayException::forDataNotProvided('The instrument card number or token is required');
         }
+
+        $this->dispersions = array_map(
+            fn (Dispersion|array $dispersion) => $dispersion instanceof Dispersion ? $dispersion : Dispersion::fromArray($dispersion),
+            array_values($dispersions),
+        );
     }
 
     /**
@@ -31,6 +42,7 @@ class InformationRequest extends Entity
             instrument: self::parseEntity($data['instrument'] ?? null, Instrument::class) ?? new Instrument(),
             payment: self::parseEntity($data['payment'] ?? null, Payment::class),
             locale: (string)($data['locale'] ?? ''),
+            dispersions: (array)($data['dispersions'] ?? []),
         );
     }
 
@@ -54,12 +66,21 @@ class InformationRequest extends Entity
         return $this->locale;
     }
 
+    /**
+     * @return Dispersion[]
+     */
+    public function dispersions(): array
+    {
+        return $this->dispersions;
+    }
+
     public function toArray(): array
     {
         return $this->arrayFilter([
             'locale' => $this->locale(),
             'instrument' => $this->instrument()->toArray(),
             'payment' => $this->payment()?->toArray(),
+            'dispersions' => array_map(fn (Dispersion $dispersion) => $dispersion->toArray(), $this->dispersions()),
         ]);
     }
 }

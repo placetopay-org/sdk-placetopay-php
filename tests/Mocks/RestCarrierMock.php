@@ -71,7 +71,7 @@ class RestCarrierMock
             case '/api/gateway/token':
                 return $this->tokenInformation();
             case '/gateway/information':
-                return $this->instrumentInformation();
+                return $this->gatewayInformation();
             case '/gateway/interests':
                 return $this->gatewayInterests();
             case '/gateway/process':
@@ -318,6 +318,29 @@ class RestCarrierMock
             $overrides['type'] = 'CHECKIN';
         }
 
+        if (!empty($this->parameters()['dispersions'])) {
+            $overrides['dispersion'] = array_map(function (array $child, int $index) {
+                $code = $child['metadata']['interestQueryCode'] ?? null;
+                $invalidCode = $code === 'INVALID';
+
+                return [
+                    'status' => $invalidCode
+                        ? Status::quick(StatusType::REJECTED, 'XN', 'El código de consulta de intereses no es válido', '2021-09-20T21:56:29-05:00')->toArray()
+                        : Status::quick(StatusType::APPROVED, '00', 'Aprobada', '2021-09-20T21:56:29-05:00')->toArray(),
+                    'type' => 'AUTH_ONLY',
+                    'agreement' => $child['payment']['agreement'] ?? null,
+                    'agreementType' => $child['payment']['agreementType'],
+                    'reference' => $child['payment']['reference'],
+                    'authorization' => $invalidCode ? '' : '00000' . $index,
+                    'receipt' => (string)(456 + $index),
+                    'amount' => $child['payment']['amount'],
+                    'refunded' => false,
+                    'paymentMethod' => 'CR_VS',
+                    'additional' => array_filter(['installments' => $child['instrument']['credit']['installment'] ?? null]),
+                ];
+            }, $this->parameters()['dispersions'], array_keys($this->parameters()['dispersions']));
+        }
+
         if (!empty($payment['dispersion'])) {
             $overrides['dispersion'] = array_map(fn (array $item, int $index) => [
                 'status' => Status::quick(StatusType::APPROVED, '00', 'Aprobada', '2021-09-20T21:56:29-05:00')->toArray(),
@@ -363,8 +386,61 @@ class RestCarrierMock
         ]);
     }
 
+    private function gatewayInformation(): FulfilledPromise
+    {
+        $response = json_decode((string)$this->instrumentInformation()->wait()->getBody(), true);
+        $dispersions = $this->parameters()['dispersions'] ?? [];
+
+        if ($dispersions) {
+            $response['dispersions'] = array_map(fn (array $dispersion) => [
+                'agreementType' => $dispersion['payment']['agreementType'],
+                'agreement' => $dispersion['payment']['agreement'] ?? null,
+                'reference' => $dispersion['payment']['reference'],
+                'credits' => [
+                    ['description' => 'Cuotas sin interés', 'kind' => 'MERCHANT_WITHOUT_INTEREST', 'installment' => 3],
+                    ['description' => 'Cuotas', 'kind' => 'ISSUER_UNKNOWN', 'installment' => 5],
+                ],
+            ], $dispersions);
+        }
+
+        return $this->response(200, $response);
+    }
+
     private function gatewayInterests(): FulfilledPromise
     {
+        $dispersions = $this->parameters()['dispersions'] ?? [];
+
+        if ($dispersions) {
+            $parentCredit = $this->parameters()['instrument']['credit'] ?? null;
+
+            return $this->response(200, [
+                'status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-22T16:08:19-05:00')->toArray(),
+                'dispersions' => array_map(function (array $dispersion) use ($parentCredit) {
+                    $credit = $dispersion['instrument']['credit'] ?? $parentCredit;
+                    $child = [
+                        'agreementType' => $dispersion['payment']['agreementType'],
+                        'agreement' => $dispersion['payment']['agreement'] ?? null,
+                        'reference' => $dispersion['payment']['reference'],
+                        'provider' => 'PAYSTUDIO',
+                    ];
+
+                    if (!$credit) {
+                        return ['status' => Status::quick(StatusType::FAILED, 'BR', 'No se ha provisto un tipo de crédito válido', '2021-09-22T16:08:19-05:00')->toArray(), ...$child];
+                    }
+
+                    $total = $dispersion['payment']['amount']['total'];
+
+                    return [
+                        'status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-22T16:08:19-05:00')->toArray(),
+                        ...$child,
+                        'values' => ['original' => $total, 'installment' => round($total / $credit['installment'], 2), 'interest' => 0, 'total' => $total],
+                        'conversion' => null,
+                        'additional' => ['interestQueryCode' => 'IQC-' . ($dispersion['payment']['agreement'] ?? 'MAIN')],
+                    ];
+                }, $dispersions),
+            ]);
+        }
+
         $total = $this->parameters()['payment']['amount']['total'] ?? 0;
         $installments = $this->parameters()['instrument']['credit']['installment'] ?? 1;
 

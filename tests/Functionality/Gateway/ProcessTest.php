@@ -115,4 +115,43 @@ class ProcessTest extends GatewayTestCase
         // The request sent to the service keeps the real data
         $this->assertSame('4110760000000081', $this->sent()['instrument']['card']['number']);
     }
+
+    public function testItChargesEachStoreOfAMallWithTheInstallmentsQueried()
+    {
+        $mall = [
+            'payment' => ['reference' => 'MALL_1', 'description' => 'Mall', 'amount' => ['currency' => 'CLP', 'total' => 1500]],
+            'dispersions' => [
+                ['payment' => ['agreementType' => 'MERCHANT', 'reference' => 'STORE_A', 'amount' => ['currency' => 'CLP', 'total' => 500]]],
+                ['payment' => ['agreement' => 12, 'agreementType' => 'MERCHANT', 'reference' => 'STORE_B', 'amount' => ['currency' => 'CLP', 'total' => 1000]]],
+            ],
+        ];
+        $mall['dispersions'][0]['instrument']['credit'] = ['kind' => 'ISSUER_UNKNOWN', 'installment' => 5];
+        $mall['dispersions'][1]['instrument']['credit'] = ['kind' => 'MERCHANT_WITHOUT_INTEREST', 'installment' => 3];
+
+        $interests = $this->gateway()->interests(['instrument' => ['card' => self::CARD], ...$mall]);
+        $mall['dispersions'][0]['metadata'] = ['interestQueryCode' => $interests->dispersionFor(null)->interestQueryCode()];
+
+        $response = $this->gateway()->process($this->processRequest($mall));
+
+        $sent = $this->sent();
+        $this->assertArrayNotHasKey('dispersion', $sent['payment']);
+        $this->assertSame(['interestQueryCode' => 'IQC-MAIN'], $sent['dispersions'][0]['metadata']);
+        $this->assertSame(['credit' => ['installment' => 3, 'kind' => 'MERCHANT_WITHOUT_INTEREST']], $sent['dispersions'][1]['instrument']);
+        $this->assertArrayNotHasKey('metadata', $sent['dispersions'][1]);
+        $this->assertTrue($response->isApproved());
+        $this->assertSame('STORE_A', $response->dispersionFor(null)->reference());
+        $this->assertSame('STORE_B', $response->dispersionFor(12)->reference());
+        $this->assertSame(3, $response->dispersionFor(12)->additional()['installments']);
+    }
+
+    public function testItDoesNotMixBothDispersionFormats()
+    {
+        $this->expectException(PlacetoPayException::class);
+        $this->expectExceptionMessage('Send the dispersion on dispersions or on payment.dispersion, not on both');
+
+        $this->gateway()->process($this->processRequest([
+            'payment' => ['dispersion' => [['agreement' => 31, 'agreementType' => 'MERCHANT', 'amount' => ['currency' => 'CLP', 'total' => 15000]]]],
+            'dispersions' => [['payment' => ['agreementType' => 'MERCHANT', 'reference' => 'STORE_A', 'amount' => ['currency' => 'CLP', 'total' => 15000]]]],
+        ]));
+    }
 }

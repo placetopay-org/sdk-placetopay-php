@@ -13,7 +13,12 @@ class ProcessRequest extends Entity
     public const ACTION_CHECKIN = 'checkin';
 
     /**
-     * @throws PlacetoPayException
+     * @var Dispersion[]
+     */
+    protected array $dispersions = [];
+
+    /**
+     * @param array<Dispersion|array> $dispersions
      */
     public function __construct(
         protected Person $payer,
@@ -28,7 +33,17 @@ class ProcessRequest extends Entity
         protected string $notificationURL = '',
         protected string $ipAddress = '',
         protected string $userAgent = '',
+        array $dispersions = [],
     ) {
+        $this->dispersions = array_map(
+            fn (Dispersion|array $dispersion) => $dispersion instanceof Dispersion ? $dispersion : Dispersion::fromArray($dispersion),
+            array_values($dispersions),
+        );
+
+        if ($this->dispersions && $payment->dispersion()) {
+            throw PlacetoPayException::forDataNotProvided('Send the dispersion on dispersions or on payment.dispersion, not on both');
+        }
+
         if (!InformationRequest::hasCardOrToken($instrument)) {
             throw PlacetoPayException::forDataNotProvided('The instrument card number or token is required');
         }
@@ -61,6 +76,7 @@ class ProcessRequest extends Entity
             notificationURL: (string)($data['notificationURL'] ?? ''),
             ipAddress: (string)($data['ipAddress'] ?? ''),
             userAgent: (string)($data['userAgent'] ?? ''),
+            dispersions: (array)($data['dispersions'] ?? []),
         );
     }
 
@@ -129,6 +145,14 @@ class ProcessRequest extends Entity
         return $this->userAgent;
     }
 
+    /**
+     * @return Dispersion[]
+     */
+    public function dispersions(): array
+    {
+        return $this->dispersions;
+    }
+
     public function toArray(): array
     {
         return $this->arrayFilter([
@@ -144,6 +168,7 @@ class ProcessRequest extends Entity
             'notificationURL' => $this->notificationURL(),
             'ipAddress' => $this->ipAddress(),
             'userAgent' => $this->userAgent(),
+            'dispersions' => array_map(fn (Dispersion $dispersion) => $dispersion->toArray(), $this->dispersions()),
         ]);
     }
 }

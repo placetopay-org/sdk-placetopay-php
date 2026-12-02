@@ -6,7 +6,6 @@ use PlacetoPay\PlacetoPaySdk\Gateway;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
 use Psr\Log\AbstractLogger;
-use Stringable;
 
 abstract class GatewayTestCase extends BaseTestCase
 {
@@ -61,7 +60,7 @@ abstract class GatewayTestCase extends BaseTestCase
         return new class() extends AbstractLogger {
             public array $records = [];
 
-            public function log($level, string|Stringable $message, array $context = []): void
+            public function log($level, $message, array $context = []): void
             {
                 $this->records[] = [(string)$message, $context];
             }

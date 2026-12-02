@@ -2,7 +2,7 @@
 
 namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
 
-use PlacetoPay\PlacetoPaySdk\Message\CollectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CollectRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class CollectRequestTest extends BaseTestCase

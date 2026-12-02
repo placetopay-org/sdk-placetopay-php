@@ -5,7 +5,7 @@ namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
 use PlacetoPay\PlacetoPaySdk\Entities\Token;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Helpers\ArrayHelper;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectInformation;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class RedirectInformationTest extends BaseTestCase

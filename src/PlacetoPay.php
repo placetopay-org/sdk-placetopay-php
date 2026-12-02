@@ -6,19 +6,19 @@ use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\TransactionAction;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Helpers\Settings;
-use PlacetoPay\PlacetoPaySdk\Message\CancelSessionResponse;
-use PlacetoPay\PlacetoPaySdk\Message\CollectRequest;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentInformation;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentRequest;
-use PlacetoPay\PlacetoPaySdk\Message\Notification;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectInformation;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectResponse;
-use PlacetoPay\PlacetoPaySdk\Message\ReverseResponse;
-use PlacetoPay\PlacetoPaySdk\Message\StatusResponse;
-use PlacetoPay\PlacetoPaySdk\Message\TokenInformation;
-use PlacetoPay\PlacetoPaySdk\Message\TransactionRequest;
-use PlacetoPay\PlacetoPaySdk\Message\TransactionResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CancelSessionResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CollectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\Notification;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\ReverseResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TokenInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionResponse;
 
 class PlacetoPay
 {

@@ -4,7 +4,7 @@ namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
 
 use PlacetoPay\PlacetoPaySdk\Entities\Status;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectResponse;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class RedirectResponseTest extends BaseTestCase

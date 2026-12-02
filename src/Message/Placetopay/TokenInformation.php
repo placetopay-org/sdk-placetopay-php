@@ -1,6 +1,6 @@
 <?php
 
-namespace PlacetoPay\PlacetoPaySdk\Message;
+namespace PlacetoPay\PlacetoPaySdk\Message\Placetopay;
 
 use PlacetoPay\PlacetoPaySdk\Contracts\Entity;
 use PlacetoPay\PlacetoPaySdk\Entities\Status;

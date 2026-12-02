@@ -40,7 +40,7 @@ The `api/gateway/*` operations (`tokenInformation()`, `instrumentInformation()`)
 
 ### Creating a new Payment Request to obtain a Session Payment URL
 
-Just provide the information of the payment needed and you will get a process url if its successful, for this example we are using the MINIMUM INFORMATION that needs to be provided, to see the full structure refer to the documentation or the example on [examples/basic/payment.php](examples/basic/payment.php)
+Just provide the information of the payment needed and you will get a process url if its successful, for this example we are using the MINIMUM INFORMATION that needs to be provided, to see the full structure refer to the documentation or the example on [examples/placetopay/payment.php](examples/placetopay/payment.php)
 
 ```
 $reference = 'COULD_BE_THE_PAYMENT_ORDER_ID";
@@ -247,4 +247,4 @@ $gateway->confirm($internalReference);
 $gateway->cancel($internalReference);
 ```
 
-See [examples/basic/gateway.php](examples/basic/gateway.php), and [examples/basic/recurring.php](examples/basic/recurring.php) for a Checkout session with recurring payments.
+See [examples/gateway](examples/gateway), one file per operation: [information.php](examples/gateway/information.php), [process.php](examples/gateway/process.php), [process-token.php](examples/gateway/process-token.php), [query.php](examples/gateway/query.php), [search.php](examples/gateway/search.php), [refund.php](examples/gateway/refund.php), [tokenize.php](examples/gateway/tokenize.php) and [invalidate-token.php](examples/gateway/invalidate-token.php). For a Checkout session with recurring payments see [examples/placetopay/recurring.php](examples/placetopay/recurring.php).

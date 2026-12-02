@@ -3,7 +3,7 @@
 namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
 
 use PlacetoPay\PlacetoPaySdk\Entities\PaymentModifier;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class RedirectRequestTest extends BaseTestCase

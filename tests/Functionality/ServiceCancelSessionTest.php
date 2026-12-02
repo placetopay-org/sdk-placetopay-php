@@ -3,7 +3,7 @@
 namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality;
 
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectInformation;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class ServiceCancelSessionTest extends BaseTestCase

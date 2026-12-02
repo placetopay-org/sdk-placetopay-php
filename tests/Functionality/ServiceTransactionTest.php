@@ -6,7 +6,7 @@ use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Enums\TransactionAction;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
-use PlacetoPay\PlacetoPaySdk\Message\TransactionRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
 

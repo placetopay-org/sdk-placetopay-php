@@ -5,8 +5,8 @@ namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality;
 use PlacetoPay\PlacetoPaySdk\Entities\CreditOption;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentInformation;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
 

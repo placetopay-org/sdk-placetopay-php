@@ -3,7 +3,7 @@
 namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
 
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
-use PlacetoPay\PlacetoPaySdk\Message\Notification;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\Notification;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class NotificationTest extends BaseTestCase

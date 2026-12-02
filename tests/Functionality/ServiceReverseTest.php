@@ -4,7 +4,7 @@ namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality;
 
 use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
-use PlacetoPay\PlacetoPaySdk\Message\ReverseResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\ReverseResponse;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
 

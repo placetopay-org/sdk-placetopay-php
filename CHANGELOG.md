@@ -18,7 +18,7 @@
   - `reverse()`, `refund()`, `checkout()` and `reauthorize()` take the optional `authorization` of the original transaction, the service rejects them with "El código de autorización no concuerda" when it does not match.
 - `Card` entity (`number`, `expiration`, `cvv`) and `otp` on `Instrument`.
 - `kind` on `Credit` and `CreditOption`, for the providers that identify the credit by its kind and installment (Paystudio TS). `CreditOption` also reads the options that come with a single `installment`.
-- `examples/basic/gateway.php` and `examples/basic/recurring.php`.
+- `examples/gateway/` with one file per Gateway operation, and `examples/placetopay/recurring.php`.
 - `cancelSession()`: `POST /api/session/{requestId}/cancel`.
 - `transaction()` with the actions of `POST /api/transaction` (`TransactionAction` enum) and the shortcuts `checkout()`, `reauthorize()`, `confirm()` and `cancelTransaction()`.
 - `invalidateToken()`: `POST /api/instrument/invalidate`.

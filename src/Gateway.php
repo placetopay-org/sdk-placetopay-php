@@ -11,9 +11,13 @@ use PlacetoPay\PlacetoPaySdk\Message\Gateway\InformationRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\InterestsResponse;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\ProcessRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\SearchResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Gateway\TokenizeRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Gateway\TokenizeResponse;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\TransactionInformation;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\TransactionRequest;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
 
 /**
  * Client for the Gateway API: direct card or token payments without redirection.
@@ -35,17 +39,11 @@ class Gateway
         $this->carrier = new GatewayCarrier($this->settings);
     }
 
-    /**
-     * Card type, credits and installments available for a card number or a token.
-     */
     public function information(mixed $request): InstrumentInformation
     {
         return $this->carrier->information($this->informationRequest($request));
     }
 
-    /**
-     * Installment value and interests for the credit and amount chosen.
-     */
     public function interests(mixed $request): InterestsResponse
     {
         $request = $this->informationRequest($request);
@@ -57,9 +55,6 @@ class Gateway
         return $this->carrier->interests($request);
     }
 
-    /**
-     * Charges the card or token, use 'action' => 'checkin' to only hold the funds.
-     */
     public function process(mixed $request): TransactionInformation
     {
         $request = match (true) {
@@ -71,14 +66,36 @@ class Gateway
         return $this->carrier->process($request);
     }
 
+    public function tokenize(mixed $request): TokenizeResponse
+    {
+        $request = match (true) {
+            is_array($request) => TokenizeRequest::fromArray($request),
+            $request instanceof TokenizeRequest => $request,
+            default => throw new PlacetoPayException('Wrong tokenize request'),
+        };
+
+        return $this->carrier->tokenize($request);
+    }
+
+    /**
+     * @throws PlacetoPayException
+     */
+    public function invalidateToken(mixed $request): StatusResponse
+    {
+        $request = match (true) {
+            is_array($request) => InstrumentRequest::fromArray($request),
+            $request instanceof InstrumentRequest => $request,
+            default => throw new PlacetoPayException('Wrong instrument request'),
+        };
+
+        return $this->carrier->invalidateToken($request);
+    }
+
     public function query(int $internalReference): TransactionInformation
     {
         return $this->carrier->query($internalReference);
     }
 
-    /**
-     * Finds the transactions by the merchant reference and amount, useful when the internalReference was lost.
-     */
     public function search(string $reference, AmountBase|array $amount): SearchResponse
     {
         return $this->carrier->search($reference, is_array($amount) ? AmountBase::fromArray($amount) : $amount);
@@ -95,26 +112,16 @@ class Gateway
         return $this->carrier->transaction($request);
     }
 
-    /**
-     * Reverses the transaction the same day it was made.
-     * The authorization is the one of the original transaction, the service may require it to match.
-     */
     public function reverse(int $internalReference, string $authorization = ''): TransactionInformation
     {
         return $this->action($internalReference, GatewayAction::REVERSE, null, $authorization);
     }
 
-    /**
-     * Refunds the transaction, without an amount the whole transaction is refunded.
-     */
     public function refund(int $internalReference, AmountBase|array|null $amount = null, string $authorization = ''): TransactionInformation
     {
         return $this->action($internalReference, GatewayAction::REFUND, $amount, $authorization);
     }
 
-    /**
-     * Captures a checkin transaction, a total of 0 releases the held funds.
-     */
     public function checkout(int $internalReference, AmountBase|array|null $amount = null, string $authorization = ''): TransactionInformation
     {
         return $this->action($internalReference, GatewayAction::CHECKOUT, $amount, $authorization);

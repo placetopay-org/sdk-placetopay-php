@@ -2,7 +2,7 @@
 
 /**
  * Direct payment with the card data, without redirecting the user (requires PCI DSS compliance).
- * Flow: information (credits and installments) -> interests (optional) -> process -> query / search -> refund.
+ * Flow: information (credits and installments) -> interests (optional) -> process -> query / search -> refund -> tokenize -> invalidateToken.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -59,6 +59,23 @@ try {
 
         // 5. Refund part of it
         gateway()->refund($internalReference, ['currency' => 'CLP', 'total' => 5000]);
+
+        // 6. Store the card to charge it later with the token, without charging it now
+        $tokenization = gateway()->tokenize([
+            'payer' => ['name' => 'John', 'surname' => 'Doe', 'email' => 'john.doe@example.com'],
+            'instrument' => ['card' => $card],
+            'subscription' => ['reference' => 'CARD_' . $reference, 'description' => 'Main card'],
+            'ipAddress' => '127.0.0.1',
+            'userAgent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        ]);
+
+        if ($tokenization->isTokenized()) {
+            // STORE THE $tokenization->token()->token() and use it on process() as 'instrument' => ['token' => ['token' => ...]]
+            var_dump($tokenization->token()->toArray());
+
+            // 7. Invalidate it when the customer removes the card
+            gateway()->invalidateToken(['instrument' => ['token' => ['token' => $tokenization->token()->token()]]]);
+        }
     } else {
         // $transaction->status()->message();
     }

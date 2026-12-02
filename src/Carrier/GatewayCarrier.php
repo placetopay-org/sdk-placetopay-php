@@ -8,9 +8,13 @@ use PlacetoPay\PlacetoPaySdk\Message\Gateway\InformationRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\InterestsResponse;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\ProcessRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\SearchResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Gateway\TokenizeRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Gateway\TokenizeResponse;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\TransactionInformation;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\TransactionRequest;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
 use PlacetoPay\PlacetoPaySdk\Traits\SendsRequests;
 
 /**
@@ -54,6 +58,16 @@ class GatewayCarrier
     public function transaction(TransactionRequest $request): TransactionInformation
     {
         return TransactionInformation::fromArray($this->send('gateway/transaction', $request->toArray()));
+    }
+
+    public function tokenize(TokenizeRequest $request): TokenizeResponse
+    {
+        return TokenizeResponse::fromArray($this->send('gateway/tokenize', $request->toArray()));
+    }
+
+    public function invalidateToken(InstrumentRequest $request): StatusResponse
+    {
+        return StatusResponse::fromArray($this->send('gateway/invalidate', $request->toArray()));
     }
 
     private function send(string $endpoint, array $arguments): array

@@ -10,6 +10,8 @@
 - `Gateway` client for the Gateway API, with the same settings and always digesting with sha256:
   - `process()`: `POST gateway/process`, charges a card or a token without redirection, with `action` `checkin` to hold the funds and `payment.dispersion` to split it.
   - `information()` and `interests()`: `POST gateway/information` and `gateway/interests`, credits, installments and their value for a card number or a token.
+  - `tokenize()`: `POST gateway/tokenize`, stores a card and returns its token (`TokenizeResponse::isTokenized()`), without charging it.
+  - `invalidateToken()`: `POST gateway/invalidate`, by token or subtoken.
   - `query()`: `POST gateway/query`, by internal reference.
   - `search()`: `POST gateway/search`, by the merchant reference and amount.
   - `transaction()` with the `GatewayAction` enum and the shortcuts `reverse()`, `refund()`, `checkout()`, `reauthorize()`, `confirm()` and `cancel()`.

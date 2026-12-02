@@ -10,7 +10,7 @@ use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Psr7\Response;
 use PlacetoPay\PlacetoPaySdk\Entities\Status;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
 use Psr\Http\Message\RequestInterface;
 
 class RestCarrierMock
@@ -82,6 +82,10 @@ class RestCarrierMock
                 return $this->gatewaySearch();
             case '/gateway/transaction':
                 return $this->gatewayTransaction();
+            case '/gateway/tokenize':
+                return $this->gatewayTokenize();
+            case '/gateway/invalidate':
+                return $this->gatewayInvalidate();
             default:
                 if (preg_match('/api\/session\/(\d+)\/cancel/', $path, $matches)) {
                     return $this->cancelSession($matches[1]);
@@ -371,6 +375,46 @@ class RestCarrierMock
             'conversion' => null,
             'additional' => ['interestQueryCode' => 'IQC-123'],
         ]);
+    }
+
+    private function gatewayTokenize(): FulfilledPromise
+    {
+        $number = $this->parameters()['instrument']['card']['number'] ?? '';
+
+        if (($this->parameters()['subscription']['reference'] ?? '') === 'REJECTED') {
+            return $this->response(200, [
+                'status' => Status::quick(StatusType::REJECTED, 'NV', 'La tarjeta no pudo ser validada', '2021-09-22T16:08:19-05:00')->toArray(),
+                'provider' => 'PAYSTUDIO',
+            ]);
+        }
+
+        return $this->response(200, [
+            'status' => Status::quick(StatusType::OK, '00', 'Proceso satisfactorio', '2021-09-22T16:08:19-05:00')->toArray(),
+            'provider' => 'PAYSTUDIO',
+            'instrument' => [
+                'token' => [
+                    'token' => 'e07ca9986cf0ecac8a557322ab4c4fe0e2c8d9cbab4f1ab4a0d4c5b5f4c1e6d7',
+                    'subtoken' => '8613420011350081',
+                    'franchise' => 'visa',
+                    'franchiseName' => 'Visa',
+                    'issuerName' => 'BANCO DE PRUEBAS',
+                    'lastDigits' => substr($number, -4),
+                    'validUntil' => '2029-12-31',
+                    'bin' => substr($number, 0, 6),
+                ],
+            ],
+        ]);
+    }
+
+    private function gatewayInvalidate(): FulfilledPromise
+    {
+        $token = $this->parameters()['instrument']['token'] ?? [];
+
+        if (($token['token'] ?? $token['subtoken'] ?? null) === 'NOT_FOUND') {
+            return $this->response(400, ['status' => Status::quick(StatusType::FAILED, 'XN', 'No se ha encontrado un token con la información provista', '2021-09-22T16:08:19-05:00')->toArray()]);
+        }
+
+        return $this->response(200, ['status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-22T16:08:19-05:00')->toArray()]);
     }
 
     private function gatewayTransaction(): FulfilledPromise

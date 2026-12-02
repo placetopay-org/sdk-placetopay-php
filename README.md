@@ -207,6 +207,31 @@ $transaction->internalReference(); // Store it to operate the transaction later
 $transaction->processUrl(); // When the payment needs the user on another page (3DS, OTP...)
 ```
 
+### Tokenize a card
+
+Store the card on the Gateway and charge it later with the token, without charging it now. The `subscription.reference` identifies the card on your side.
+
+```php
+$response = $gateway->tokenize([
+    'payer' => ['name' => 'John', 'surname' => 'Doe', 'email' => 'john@doe.com'],
+    'instrument' => ['card' => $card],
+    'subscription' => ['reference' => 'CUSTOMER_1_CARD', 'description' => 'Main card'],
+    'ipAddress' => '127.0.0.1',
+    'userAgent' => 'Mozilla/5.0 ...',
+]);
+
+if ($response->isTokenized()) {
+    $token = $response->token()->token(); // Store it, also franchise(), lastDigits() and validUntil()
+} else {
+    $response->status()->message(); // REJECTED when the card could not be validated
+}
+
+$gateway->process([/* payer, payment... */ 'instrument' => ['token' => ['token' => $token]]]);
+
+// The token can no longer be used, the subtoken works too. FAILED when the token does not exist
+$gateway->invalidateToken(['instrument' => ['token' => ['token' => $token]]])->isSuccessful();
+```
+
 Split the charge among several agreements with `payment.dispersion`, each one comes back on `$transaction->dispersion()` or `$transaction->dispersionFor($agreement)`.
 
 ```php

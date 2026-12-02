@@ -5,6 +5,7 @@
 - Entities use PHP 8 constructors with promoted properties and a `fromArray()` factory, `LoaderTrait` was removed.
 - Add the `StatusType` and `DocumentType` enums, `StatusType::fromName()` resolves unknown statuses to `UNKNOWN`.
 - Reverse uses the `api/transaction` endpoint.
+- The Checkout messages moved from `Message` to the `Message\Placetopay` namespace, the Gateway ones are on `Message\Gateway`.
 
 ### Added
 - `Gateway` client for the Gateway API, with the same settings and always digesting with sha256:

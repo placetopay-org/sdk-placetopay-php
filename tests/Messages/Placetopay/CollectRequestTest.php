@@ -1,6 +1,6 @@
 <?php
 
-namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
+namespace PlacetoPay\PlacetoPaySdk\Tests\Messages\Placetopay;
 
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CollectRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;

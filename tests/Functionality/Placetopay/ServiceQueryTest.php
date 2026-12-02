@@ -1,6 +1,6 @@
 <?php
 
-namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality;
+namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality\Placetopay;
 
 use PlacetoPay\PlacetoPaySdk\Entities\Account;
 use PlacetoPay\PlacetoPaySdk\Entities\Discount;

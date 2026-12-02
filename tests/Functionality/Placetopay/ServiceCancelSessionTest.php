@@ -1,6 +1,6 @@
 <?php
 
-namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality;
+namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality\Placetopay;
 
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectInformation;

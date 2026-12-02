@@ -19,12 +19,6 @@ use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
 
-/**
- * Client for the Gateway API: direct card or token payments without redirection.
- *
- * Takes the same settings as PlacetoPay, with the baseUrl of the Gateway (not Checkout) and the
- * credentials of a site enabled for it. Sending card data requires the merchant to be PCI DSS compliant.
- */
 class Gateway
 {
     protected readonly Settings $settings;

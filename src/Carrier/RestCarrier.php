@@ -23,33 +23,31 @@ class RestCarrier extends Carrier
 {
     use SendsRequests;
 
-    private const GATEWAY_ALGORITHM = 'sha256';
-
     public function request(RedirectRequest $redirectRequest): RedirectResponse
     {
         return RedirectResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/session'), $redirectRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/session'), $redirectRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function query(int $requestId): RedirectInformation
     {
         return RedirectInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId), [])
+            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId), [], $this->settings->algorithm())
         );
     }
 
     public function cancelSession(int $requestId): CancelSessionResponse
     {
         return CancelSessionResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId . '/cancel'), [])
+            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId . '/cancel'), [], $this->settings->algorithm())
         );
     }
 
     public function collect(CollectRequest $collectRequest): RedirectInformation
     {
         return RedirectInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/collect'), $collectRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/collect'), $collectRequest->toArray(), $this->settings->algorithm())
         );
     }
 
@@ -62,35 +60,35 @@ class RestCarrier extends Carrier
         );
 
         return ReverseResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function transaction(TransactionRequest $transactionRequest): TransactionResponse
     {
         return TransactionResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function invalidateToken(InstrumentRequest $instrumentRequest): StatusResponse
     {
         return StatusResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/instrument/invalidate'), $instrumentRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/instrument/invalidate'), $instrumentRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function instrumentInformation(InstrumentRequest $instrumentRequest): InstrumentInformation
     {
         return InstrumentInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/gateway/information'), $instrumentRequest->toArray(), self::GATEWAY_ALGORITHM)
+            $this->makeRequest($this->settings->baseUrl('api/gateway/information'), $instrumentRequest->toArray())
         );
     }
 
     public function tokenInformation(InstrumentRequest $instrumentRequest): TokenInformation
     {
         return TokenInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/gateway/token'), $instrumentRequest->toArray(), self::GATEWAY_ALGORITHM)
+            $this->makeRequest($this->settings->baseUrl('api/gateway/token'), $instrumentRequest->toArray())
         );
     }
 }

@@ -8,14 +8,9 @@ use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayServiceException;
 use PlacetoPay\PlacetoPaySdk\Helpers\Settings;
 use Throwable;
 
-/**
- * Sends an authenticated JSON request to the service and decodes its response.
- *
- * @property-read Settings $settings
- */
 trait SendsRequests
 {
-    protected function makeRequest(string $url, array $arguments, ?string $algorithm = null): array
+    protected function makeRequest(string $url, array $arguments, string $algorithm = Settings::DEFAULT_ALGORITHM): array
     {
         try {
             $data = [...$arguments, 'auth' => $this->settings->authentication($algorithm)->asArray()];

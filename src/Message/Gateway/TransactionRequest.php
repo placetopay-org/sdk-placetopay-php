@@ -7,9 +7,6 @@ use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\GatewayAction;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 
-/**
- * Action over a Gateway transaction (POST gateway/transaction), the amount travels inside payment.
- */
 class TransactionRequest extends Entity
 {
     public function __construct(

@@ -8,10 +8,6 @@ use PlacetoPay\PlacetoPaySdk\Entities\Instrument;
 use PlacetoPay\PlacetoPaySdk\Entities\Person;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 
-/**
- * Charges a card or a token directly on the Gateway (POST gateway/process), without redirecting the user.
- * The payment accepts a dispersion to split the charge among several agreements.
- */
 class ProcessRequest extends Entity
 {
     public const ACTION_CHECKIN = 'checkin';

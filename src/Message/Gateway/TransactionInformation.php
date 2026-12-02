@@ -9,17 +9,10 @@ use PlacetoPay\PlacetoPaySdk\Entities\Discount;
 use PlacetoPay\PlacetoPaySdk\Entities\Status;
 use PlacetoPay\PlacetoPaySdk\Traits\StatusTrait;
 
-/**
- * Transaction as the Gateway returns it on process, query, search and transaction actions.
- * Each dispersion item is parsed as another TransactionInformation.
- */
 class TransactionInformation extends Entity
 {
     use StatusTrait;
 
-    /**
-     * @param TransactionInformation[] $dispersion
-     */
     public function __construct(
         Status $status,
         protected string $date = '',
@@ -147,9 +140,6 @@ class TransactionInformation extends Entity
         return $this->receipt;
     }
 
-    /**
-     * AUTH_ONLY, CHECKIN, CREDIT, AUTH_CONFIRM, AUTH_CANCEL...
-     */
     public function type(): string
     {
         return $this->type;
@@ -175,9 +165,6 @@ class TransactionInformation extends Entity
         return $this->discount;
     }
 
-    /**
-     * Agreement of a dispersion item.
-     */
     public function agreement(): ?int
     {
         return $this->agreement;
@@ -193,9 +180,6 @@ class TransactionInformation extends Entity
         return $this->processorFields;
     }
 
-    /**
-     * Additional data of the processor, such as credit, installments, bin and expiration.
-     */
     public function additional(): array
     {
         return $this->additional;
@@ -218,17 +202,11 @@ class TransactionInformation extends Entity
         return $this->redirection;
     }
 
-    /**
-     * URL to send the user when the payment needs a redirection to continue (3DS, PSE...).
-     */
     public function processUrl(): string
     {
         return (string)($this->redirection['processURL'] ?? '');
     }
 
-    /**
-     * @return TransactionInformation[]
-     */
     public function dispersion(): array
     {
         return $this->dispersion;

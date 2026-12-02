@@ -8,10 +8,6 @@ use PlacetoPay\PlacetoPaySdk\Entities\Person;
 use PlacetoPay\PlacetoPaySdk\Entities\Subscription;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 
-/**
- * Stores a card on the Gateway (POST gateway/tokenize) and returns a token to charge it later,
- * without redirecting the user. The subscription reference identifies the token on the merchant side.
- */
 class TokenizeRequest extends Entity
 {
     /**

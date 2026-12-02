@@ -7,10 +7,6 @@ use PlacetoPay\PlacetoPaySdk\Entities\Instrument;
 use PlacetoPay\PlacetoPaySdk\Entities\Payment;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 
-/**
- * Request for the Gateway information (credits and installments) and interests services,
- * the instrument can be a card or a token.
- */
 class InformationRequest extends Entity
 {
     /**

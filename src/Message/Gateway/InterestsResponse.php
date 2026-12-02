@@ -7,16 +7,10 @@ use PlacetoPay\PlacetoPaySdk\Entities\AmountConversion;
 use PlacetoPay\PlacetoPaySdk\Entities\Status;
 use PlacetoPay\PlacetoPaySdk\Traits\StatusTrait;
 
-/**
- * Installment and interest values for the credit and amount requested.
- */
 class InterestsResponse extends Entity
 {
     use StatusTrait;
 
-    /**
-     * @param float $installment Value of each installment.
-     */
     public function __construct(
         Status $status,
         protected string $provider = '',
@@ -54,9 +48,6 @@ class InterestsResponse extends Entity
         return $this->original;
     }
 
-    /**
-     * Value of each installment.
-     */
     public function installment(): float
     {
         return $this->installment;
@@ -77,9 +68,6 @@ class InterestsResponse extends Entity
         return $this->conversion;
     }
 
-    /**
-     * When present it has to be sent as metadata.interestQueryCode on the process request (PAYSTUDIO TS).
-     */
     public function interestQueryCode(): string
     {
         return $this->interestQueryCode;

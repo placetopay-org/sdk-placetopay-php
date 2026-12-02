@@ -11,11 +11,6 @@ class CreditOption extends Entity
      */
     protected array $installments = [];
 
-    /**
-     * The options identified by kind come one per installment, with "installment" instead of "installments".
-     *
-     * @param array<int|string> $installments
-     */
     public function __construct(
         protected string $code = '',
         protected string $type = '',

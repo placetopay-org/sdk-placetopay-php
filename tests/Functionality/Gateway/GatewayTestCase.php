@@ -51,17 +51,11 @@ abstract class GatewayTestCase extends BaseTestCase
         ], $overrides);
     }
 
-    /**
-     * Parameters received by the mocked service on the last request.
-     */
     protected function sent(): array
     {
         return RestCarrierMock::instance()->parameters();
     }
 
-    /**
-     * Logger that keeps the records to check what was written.
-     */
     protected function logger(): AbstractLogger
     {
         return new class() extends AbstractLogger {

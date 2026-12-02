@@ -31,9 +31,6 @@ class Logger
         $this->log($name, $arguments[0], $arguments[1] ?? []);
     }
 
-    /**
-     * Masks the sensitive instrument data (card number, cvv, pin, otp and password) wherever it appears.
-     */
     public function cleanUp(mixed $context): array
     {
         if (!is_array($context)) {

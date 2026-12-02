@@ -4,9 +4,6 @@ namespace PlacetoPay\PlacetoPaySdk\Entities;
 
 use PlacetoPay\PlacetoPaySdk\Contracts\Entity;
 
-/**
- * Card data sent directly to the Gateway, only for merchants allowed to handle it (PCI DSS).
- */
 class Card extends Entity
 {
     /**

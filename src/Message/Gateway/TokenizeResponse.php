@@ -7,17 +7,10 @@ use PlacetoPay\PlacetoPaySdk\Entities\Status;
 use PlacetoPay\PlacetoPaySdk\Entities\Token;
 use PlacetoPay\PlacetoPaySdk\Traits\StatusTrait;
 
-/**
- * Result of the Gateway tokenization, the status is OK when the card was stored and REJECTED
- * when it could not be validated (no token in that case).
- */
 class TokenizeResponse extends Entity
 {
     use StatusTrait;
 
-    /**
-     * @param string $otp Signature of the OTP validated, when the provider requires it.
-     */
     public function __construct(
         Status $status,
         protected string $provider = '',
@@ -39,9 +32,6 @@ class TokenizeResponse extends Entity
         );
     }
 
-    /**
-     * The card was stored and the token can be used to charge it.
-     */
     public function isTokenized(): bool
     {
         return $this->status()->isSuccessful() && $this->token()?->token();

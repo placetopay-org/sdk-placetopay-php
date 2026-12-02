@@ -17,14 +17,9 @@ use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
 use PlacetoPay\PlacetoPaySdk\Traits\SendsRequests;
 
-/**
- * REST carrier for the Gateway API, it always digests the tranKey with sha256.
- */
 class GatewayCarrier
 {
     use SendsRequests;
-
-    private const ALGORITHM = 'sha256';
 
     public function __construct(protected readonly Settings $settings)
     {
@@ -72,6 +67,6 @@ class GatewayCarrier
 
     private function send(string $endpoint, array $arguments): array
     {
-        return $this->makeRequest($this->settings->baseUrl($endpoint), $arguments, self::ALGORITHM);
+        return $this->makeRequest($this->settings->baseUrl($endpoint), $arguments);
     }
 }

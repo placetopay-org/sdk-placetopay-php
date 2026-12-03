@@ -2,95 +2,52 @@
 
 namespace PlacetoPay\PlacetoPaySdk\Carrier;
 
-use GuzzleHttp\Exception\BadResponseException;
 use PlacetoPay\PlacetoPaySdk\Contracts\Carrier;
 use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\TransactionAction;
-use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
-use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayServiceException;
-use PlacetoPay\PlacetoPaySdk\Message\CancelSessionResponse;
-use PlacetoPay\PlacetoPaySdk\Message\CollectRequest;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentInformation;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentRequest;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectInformation;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectResponse;
-use PlacetoPay\PlacetoPaySdk\Message\ReverseResponse;
-use PlacetoPay\PlacetoPaySdk\Message\StatusResponse;
-use PlacetoPay\PlacetoPaySdk\Message\TokenInformation;
-use PlacetoPay\PlacetoPaySdk\Message\TransactionRequest;
-use PlacetoPay\PlacetoPaySdk\Message\TransactionResponse;
-use Throwable;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CancelSessionResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CollectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\ReverseResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TokenInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionResponse;
+use PlacetoPay\PlacetoPaySdk\Traits\SendsRequests;
 
 class RestCarrier extends Carrier
 {
-    private const GATEWAY_ALGORITHM = 'sha256';
-
-    private function makeRequest(string $url, array $arguments, ?string $algorithm = null): array
-    {
-        try {
-            $data = [...$arguments, 'auth' => $this->settings->authentication($algorithm)->asArray()];
-
-            $this->settings->logger()->debug('REQUEST', $data);
-
-            $response = $this->settings->client()->post($url, [
-                'json' => $data,
-                'headers' => $this->settings->headers(),
-            ]);
-            $statusCode = $response->getStatusCode();
-            $result = $response->getBody()->getContents();
-
-            $this->settings->logger()->debug('RESPONSE', [
-                'result' => $result,
-            ]);
-        } catch (BadResponseException $exception) {
-            $statusCode = $exception->getResponse()->getStatusCode();
-            $result = $exception->getResponse()->getBody()->getContents();
-            $this->settings->logger()->warning('BAD_RESPONSE', [
-                'class' => $exception::class,
-                'result' => $result,
-            ]);
-        } catch (Throwable $exception) {
-            $this->settings->logger()->warning('EXCEPTION_RESPONSE', [
-                'exception' => PlacetoPayException::readException($exception),
-            ]);
-            throw PlacetoPayServiceException::fromServiceException($exception);
-        }
-
-        $decoded = json_decode($result, true);
-
-        if (!is_array($decoded)) {
-            throw PlacetoPayServiceException::forInvalidResponse($statusCode, json_last_error_msg(), $result);
-        }
-
-        return $decoded;
-    }
+    use SendsRequests;
 
     public function request(RedirectRequest $redirectRequest): RedirectResponse
     {
         return RedirectResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/session'), $redirectRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/session'), $redirectRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function query(int $requestId): RedirectInformation
     {
         return RedirectInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId), [])
+            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId), [], $this->settings->algorithm())
         );
     }
 
     public function cancelSession(int $requestId): CancelSessionResponse
     {
         return CancelSessionResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId . '/cancel'), [])
+            $this->makeRequest($this->settings->baseUrl('api/session/' . $requestId . '/cancel'), [], $this->settings->algorithm())
         );
     }
 
     public function collect(CollectRequest $collectRequest): RedirectInformation
     {
         return RedirectInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/collect'), $collectRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/collect'), $collectRequest->toArray(), $this->settings->algorithm())
         );
     }
 
@@ -103,35 +60,35 @@ class RestCarrier extends Carrier
         );
 
         return ReverseResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function transaction(TransactionRequest $transactionRequest): TransactionResponse
     {
         return TransactionResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/transaction'), $transactionRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function invalidateToken(InstrumentRequest $instrumentRequest): StatusResponse
     {
         return StatusResponse::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/instrument/invalidate'), $instrumentRequest->toArray())
+            $this->makeRequest($this->settings->baseUrl('api/instrument/invalidate'), $instrumentRequest->toArray(), $this->settings->algorithm())
         );
     }
 
     public function instrumentInformation(InstrumentRequest $instrumentRequest): InstrumentInformation
     {
         return InstrumentInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/gateway/information'), $instrumentRequest->toArray(), self::GATEWAY_ALGORITHM)
+            $this->makeRequest($this->settings->baseUrl('api/gateway/information'), $instrumentRequest->toArray())
         );
     }
 
     public function tokenInformation(InstrumentRequest $instrumentRequest): TokenInformation
     {
         return TokenInformation::fromArray(
-            $this->makeRequest($this->settings->baseUrl('api/gateway/token'), $instrumentRequest->toArray(), self::GATEWAY_ALGORITHM)
+            $this->makeRequest($this->settings->baseUrl('api/gateway/token'), $instrumentRequest->toArray())
         );
     }
 }

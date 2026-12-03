@@ -13,6 +13,8 @@ class Instrument extends Entity
         protected string $pin = '',
         protected string $password = '',
         protected string $pocket = '',
+        protected ?Card $card = null,
+        protected string $otp = '',
     ) {
     }
 
@@ -25,12 +27,19 @@ class Instrument extends Entity
             pin: $data['pin'] ?? '',
             password: $data['password'] ?? '',
             pocket: (string)($data['pocket'] ?? ''),
+            card: self::parseEntity($data['card'] ?? null, Card::class),
+            otp: (string)($data['otp'] ?? ''),
         );
     }
 
     public function bank(): ?Account
     {
         return $this->bank;
+    }
+
+    public function card(): ?Card
+    {
+        return $this->card;
     }
 
     public function credit(): ?Credit
@@ -58,15 +67,22 @@ class Instrument extends Entity
         return $this->pocket;
     }
 
+    public function otp(): string
+    {
+        return $this->otp;
+    }
+
     public function toArray(): array
     {
         return $this->arrayFilter([
             'bank' => $this->bank()?->toArray(),
+            'card' => $this->card()?->toArray(),
             'credit' => $this->credit()?->toArray(),
             'token' => $this->token()?->toArray(),
             'pin' => $this->pin(),
             'password' => $this->password(),
             'pocket' => $this->pocket(),
+            'otp' => $this->otp(),
         ]);
     }
 }

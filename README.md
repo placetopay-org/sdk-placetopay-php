@@ -38,7 +38,7 @@ The `api/gateway/*` operations (`tokenInformation()`, `instrumentInformation()`)
 
 ### Creating a new Payment Request to obtain a Session Payment URL
 
-Just provide the information of the payment needed and you will get a process url if its successful, for this example we are using the MINIMUM INFORMATION that needs to be provided, to see the full structure refer to the documentation or the example on [examples/basic/payment.php](examples/basic/payment.php)
+Just provide the information of the payment needed and you will get a process url if its successful, for this example we are using the MINIMUM INFORMATION that needs to be provided, to see the full structure refer to the documentation or the example on [examples/placetopay/payment.php](examples/placetopay/payment.php)
 
 ```
 $reference = 'COULD_BE_THE_PAYMENT_ORDER_ID";
@@ -167,6 +167,106 @@ $placetopay->collect([
 $placetopay->invalidateToken($instrument)->isSuccessful();
 ```
 
+## Gateway: direct payments
+
+`PlacetoPay\PlacetoPaySdk\Gateway` charges a card or a token without redirecting the user. It takes the same settings, with the `baseUrl` of the Gateway API (not Checkout) and the credentials of a site enabled for it. Its requests are always digested with sha256.
+
+Sending the card data requires the merchant to be PCI DSS compliant. The card number, cvv, pin, otp and password are masked on the logs.
+
+```php
+$gateway = new PlacetoPay\PlacetoPaySdk\Gateway([
+    'login' => 'YOUR_LOGIN',
+    'tranKey' => 'YOUR_TRANSACTIONAL_KEY',
+    'baseUrl' => 'https://THE_GATEWAY_URL',
+]);
+
+$card = ['number' => '4110760000000081', 'expiration' => '12/29', 'cvv' => '123'];
+
+// Credits and installments available for the card (a token works too)
+$credit = $gateway->information(['instrument' => ['card' => $card]])->credits()[0]->toCredit(3);
+
+// Value of each installment
+$gateway->interests([
+    'instrument' => ['card' => $card, 'credit' => $credit],
+    'payment' => ['reference' => $reference, 'amount' => ['currency' => 'CLP', 'total' => 15000]],
+])->installment();
+
+// Mall (dispersion): send the agreements on 'dispersions', each one comes back with its own credits and interests.
+// The credit of each agreement goes on its 'instrument', without one the credit of the parent applies.
+$mall = [
+    'instrument' => ['card' => $card],
+    'payment' => ['reference' => $reference, 'amount' => ['currency' => 'CLP', 'total' => 1500]],
+    'dispersions' => [
+        ['payment' => ['agreementType' => 'MERCHANT', 'reference' => "{$reference}-1", 'amount' => ['currency' => 'CLP', 'total' => 500]]],
+        ['payment' => ['agreement' => 12, 'agreementType' => 'MERCHANT', 'reference' => "{$reference}-2", 'amount' => ['currency' => 'CLP', 'total' => 1000]]],
+    ],
+];
+$credits = $gateway->information($mall)->dispersions()[1]->credits(); // DispersionInformation per agreement
+$mall['dispersions'][1]['instrument'] = ['credit' => $credits[0]->toCredit(3)];
+$interests = $gateway->interests($mall)->dispersionFor(12); // null for the principal merchant
+$interests->installment();
+
+// Charge each store with the installments queried (like the installments of a Transbank mall): same reference,
+// amount and credit, plus the interestQueryCode of its query, the Gateway signs the code with them
+$mall['dispersions'][1]['metadata'] = ['interestQueryCode' => $interests->interestQueryCode()];
+$gateway->process(['payer' => $payer, ...$mall])->dispersionFor(12)->isApproved();
+
+// Charge it, with 'action' => 'checkin' the funds are only held
+$transaction = $gateway->process([
+    'payer' => ['documentType' => 'CLRUT', 'document' => '11.111.111-1', 'name' => 'John', 'surname' => 'Doe', 'email' => 'john@doe.com'],
+    'instrument' => ['card' => $card, 'credit' => $credit],
+    'payment' => ['reference' => $reference, 'description' => 'Order', 'amount' => ['currency' => 'CLP', 'total' => 15000]],
+    'ipAddress' => '127.0.0.1',
+    'userAgent' => 'Mozilla/5.0 ...',
+]);
+
+$transaction->isApproved();
+$transaction->internalReference(); // Store it to operate the transaction later
+$transaction->processUrl(); // When the payment needs the user on another page (3DS, OTP...)
+```
+
+### Tokenize a card
+
+Store the card on the Gateway and charge it later with the token, without charging it now. The `subscription.reference` identifies the card on your side.
+
+```php
+$response = $gateway->tokenize([
+    'payer' => ['name' => 'John', 'surname' => 'Doe', 'email' => 'john@doe.com'],
+    'instrument' => ['card' => $card],
+    'subscription' => ['reference' => 'CUSTOMER_1_CARD', 'description' => 'Main card'],
+    'ipAddress' => '127.0.0.1',
+    'userAgent' => 'Mozilla/5.0 ...',
+]);
+
+if ($response->isTokenized()) {
+    $token = $response->token()->token(); // Store it, also franchise(), lastDigits() and validUntil()
+} else {
+    $response->status()->message(); // REJECTED when the card could not be validated
+}
+
+$gateway->process([/* payer, payment... */ 'instrument' => ['token' => ['token' => $token]]]);
+
+// The token can no longer be used, the subtoken works too. FAILED when the token does not exist
+$gateway->invalidateToken(['instrument' => ['token' => ['token' => $token]]])->isSuccessful();
+```
+
+Split the charge among several agreements with `dispersions` (each store with its own reference, credit and `interestQueryCode`, see the mall above) or with the legacy `payment.dispersion`, not both. Each one comes back on `$transaction->dispersion()` or `$transaction->dispersionFor($agreement)`, `null` for the principal merchant.
+
+```php
+$gateway->query($internalReference);
+$gateway->search($reference, ['currency' => 'CLP', 'total' => 15000])->transactions(); // When the internalReference was lost
+
+// The authorization of the original transaction is optional, send it when the service requires it to match
+$gateway->reverse($internalReference, $authorization);
+$gateway->refund($internalReference, ['currency' => 'CLP', 'total' => 5000], $authorization); // Without an amount, the whole transaction
+$gateway->checkout($internalReference, ['currency' => 'CLP', 'total' => 12000], $authorization); // Capture a checkin
+$gateway->reauthorize($internalReference, ['currency' => 'CLP', 'total' => 20000], $authorization);
+$gateway->confirm($internalReference);
+$gateway->cancel($internalReference);
+```
+
+See [examples/gateway](examples/gateway), one file per operation: [information.php](examples/gateway/information.php), [process.php](examples/gateway/process.php), [process-token.php](examples/gateway/process-token.php), [query.php](examples/gateway/query.php), [search.php](examples/gateway/search.php), [refund.php](examples/gateway/refund.php), [tokenize.php](examples/gateway/tokenize.php) and [invalidate-token.php](examples/gateway/invalidate-token.php). For a Checkout session with recurring payments see [examples/placetopay/recurring.php](examples/placetopay/recurring.php).
+
 ## Upgrading to the PHP 8.1 version
 
 This version requires **PHP 8.1 or higher** and introduces the following breaking changes. Integrations that only use
@@ -178,6 +278,22 @@ the items marked with :warning:.
 - [ ] Change the settings parameter `url` for `baseUrl`
 - [ ] If you have set the `timeout` for rest then change it to the root of the settings
 - [ ] :warning: `PlacetoPayServiceException` is thrown instead of returning an `ERROR` status response, wrap the calls in a `try/catch`
+
+### Checkout messages moved to the `Message\Placetopay` namespace
+
+The requests and responses of the Checkout API moved from `PlacetoPay\PlacetoPaySdk\Message` to
+`PlacetoPay\PlacetoPaySdk\Message\Placetopay`, next to the new `Message\Gateway` namespace of the Gateway API.
+
+```php
+// Before
+use PlacetoPay\PlacetoPaySdk\Message\RedirectInformation;
+
+// After
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectInformation;
+```
+
+- [ ] :warning: Update the `use` statements, type hints and `instanceof` checks of `CancelSessionResponse`, `CollectRequest`, `InstrumentInformation`, `InstrumentRequest`, `Notification`, `RedirectInformation`, `RedirectRequest`, `RedirectResponse`, `ReverseResponse`, `StatusResponse`, `TokenInformation`, `TransactionRequest` and `TransactionResponse`
+- [ ] `Message\Placetopay\TransactionRequest` (Checkout, `api/transaction`) and `Message\Gateway\TransactionRequest` (Gateway, `gateway/transaction`) share the name, import the one of the API you use
 
 ### Entities are built with PHP 8 constructors
 

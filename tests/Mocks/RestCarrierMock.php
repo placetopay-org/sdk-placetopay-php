@@ -10,7 +10,7 @@ use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Psr7\Response;
 use PlacetoPay\PlacetoPaySdk\Entities\Status;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
 use Psr\Http\Message\RequestInterface;
 
 class RestCarrierMock
@@ -70,6 +70,22 @@ class RestCarrierMock
                 return $this->instrumentInformation();
             case '/api/gateway/token':
                 return $this->tokenInformation();
+            case '/gateway/information':
+                return $this->gatewayInformation();
+            case '/gateway/interests':
+                return $this->gatewayInterests();
+            case '/gateway/process':
+                return $this->gatewayProcess();
+            case '/gateway/query':
+                return $this->gatewayQuery();
+            case '/gateway/search':
+                return $this->gatewaySearch();
+            case '/gateway/transaction':
+                return $this->gatewayTransaction();
+            case '/gateway/tokenize':
+                return $this->gatewayTokenize();
+            case '/gateway/invalidate':
+                return $this->gatewayInvalidate();
             default:
                 if (preg_match('/api\/session\/(\d+)\/cancel/', $path, $matches)) {
                     return $this->cancelSession($matches[1]);
@@ -261,6 +277,246 @@ class RestCarrierMock
         return $this->response(200, json_decode($response, true));
     }
 
+    public function gatewayTransactionData(array $overrides = []): array
+    {
+        return array_replace([
+            'status' => Status::quick(StatusType::APPROVED, '00', 'Aprobada', '2021-09-20T21:56:29-05:00')->toArray(),
+            'date' => '2021-09-20T21:56:29-05:00',
+            'transactionDate' => '2021-09-20T21:56:29-05:00',
+            'internalReference' => 455,
+            'reference' => '1945768',
+            'paymentMethod' => 'CR_VS',
+            'franchise' => 'visa',
+            'franchiseName' => 'Visa',
+            'issuerName' => 'Testing Bank',
+            'amount' => ['currency' => 'USD', 'total' => 3714],
+            'conversion' => ['from' => ['currency' => 'USD', 'total' => 3714], 'to' => ['currency' => 'USD', 'total' => 3714], 'factor' => 1],
+            'authorization' => '000000',
+            'receipt' => 455,
+            'type' => 'AUTH_ONLY',
+            'refunded' => 'false',
+            'lastDigits' => '0008',
+            'provider' => 'CREDIBANCO',
+            'discount' => null,
+            'processorFields' => ['id' => 'f4ec45ea4c83039384b189df2c1a6891', 'b24' => '000'],
+            'additional' => ['bin' => '411076', 'expiration' => '1228', 'credit' => ['code' => '1', 'type' => '03', 'groupCode' => 'X', 'installments' => 3]],
+        ], $overrides);
+    }
+
+    private function gatewayProcess(): FulfilledPromise
+    {
+        $payment = $this->parameters()['payment'] ?? [];
+        $amount = $payment['amount'] ?? ['currency' => 'USD', 'total' => 3714];
+        $overrides = ['reference' => $payment['reference'] ?? '', 'amount' => $amount];
+
+        if (($payment['reference'] ?? '') === 'REJECTED') {
+            $overrides['status'] = Status::quick(StatusType::REJECTED, '05', 'Rechazada', '2021-09-20T21:56:29-05:00')->toArray();
+            $overrides['authorization'] = '';
+        }
+
+        if (($this->parameters()['action'] ?? '') === 'checkin') {
+            $overrides['type'] = 'CHECKIN';
+        }
+
+        if (!empty($this->parameters()['dispersions'])) {
+            $overrides['dispersion'] = array_map(function (array $child, int $index) {
+                $code = $child['metadata']['interestQueryCode'] ?? null;
+                $invalidCode = $code === 'INVALID';
+
+                return [
+                    'status' => $invalidCode
+                        ? Status::quick(StatusType::REJECTED, 'XN', 'El código de consulta de intereses no es válido', '2021-09-20T21:56:29-05:00')->toArray()
+                        : Status::quick(StatusType::APPROVED, '00', 'Aprobada', '2021-09-20T21:56:29-05:00')->toArray(),
+                    'type' => 'AUTH_ONLY',
+                    'agreement' => $child['payment']['agreement'] ?? null,
+                    'agreementType' => $child['payment']['agreementType'],
+                    'reference' => $child['payment']['reference'],
+                    'authorization' => $invalidCode ? '' : '00000' . $index,
+                    'receipt' => (string)(456 + $index),
+                    'amount' => $child['payment']['amount'],
+                    'refunded' => false,
+                    'paymentMethod' => 'CR_VS',
+                    'additional' => array_filter(['installments' => $child['instrument']['credit']['installment'] ?? null]),
+                ];
+            }, $this->parameters()['dispersions'], array_keys($this->parameters()['dispersions']));
+        }
+
+        if (!empty($payment['dispersion'])) {
+            $overrides['dispersion'] = array_map(fn (array $item, int $index) => [
+                'status' => Status::quick(StatusType::APPROVED, '00', 'Aprobada', '2021-09-20T21:56:29-05:00')->toArray(),
+                'type' => 'AUTH_ONLY',
+                'agreement' => $item['agreement'] ?? null,
+                'agreementType' => $item['agreementType'] ?? 'MERCHANT',
+                'authorization' => '00000' . $index,
+                'receipt' => (string)(456 + $index),
+                'amount' => $item['amount'],
+                'refunded' => false,
+                'paymentMethod' => 'CR_VS',
+            ], $payment['dispersion'], array_keys($payment['dispersion']));
+        }
+
+        return $this->response(200, $this->gatewayTransactionData($overrides));
+    }
+
+    private function gatewayQuery(): FulfilledPromise
+    {
+        $internalReference = $this->parameters()['internalReference'] ?? null;
+
+        if ($internalReference === 404) {
+            return $this->response(400, ['status' => Status::quick(StatusType::FAILED, 'X3', 'No existe la transacción que busca', '2021-09-20T21:56:29-05:00')->toArray()]);
+        }
+
+        return $this->response(200, $this->gatewayTransactionData(['internalReference' => (string)$internalReference]));
+    }
+
+    private function gatewaySearch(): FulfilledPromise
+    {
+        $reference = $this->parameters()['reference'] ?? '';
+
+        if ($reference === 'NOT_FOUND') {
+            return $this->response(200, ['status' => Status::quick(StatusType::FAILED, 'X3', 'No se encontraron transacciones', '2021-09-20T21:51:59-05:00')->toArray(), 'transactions' => []]);
+        }
+
+        return $this->response(200, [
+            'status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-20T21:51:59-05:00')->toArray(),
+            'transactions' => [
+                $this->gatewayTransactionData(['internalReference' => 453, 'reference' => $reference, 'status' => Status::quick(StatusType::REJECTED, '05', 'Rechazada', '2021-09-20T21:51:59-05:00')->toArray()]),
+                $this->gatewayTransactionData(['internalReference' => 454, 'reference' => $reference]),
+            ],
+        ]);
+    }
+
+    private function gatewayInformation(): FulfilledPromise
+    {
+        $response = json_decode((string)$this->instrumentInformation()->wait()->getBody(), true);
+        $dispersions = $this->parameters()['dispersions'] ?? [];
+
+        if ($dispersions) {
+            $response['dispersions'] = array_map(fn (array $dispersion) => [
+                'agreementType' => $dispersion['payment']['agreementType'],
+                'agreement' => $dispersion['payment']['agreement'] ?? null,
+                'reference' => $dispersion['payment']['reference'],
+                'credits' => [
+                    ['description' => 'Cuotas sin interés', 'kind' => 'MERCHANT_WITHOUT_INTEREST', 'installment' => 3],
+                    ['description' => 'Cuotas', 'kind' => 'ISSUER_UNKNOWN', 'installment' => 5],
+                ],
+            ], $dispersions);
+        }
+
+        return $this->response(200, $response);
+    }
+
+    private function gatewayInterests(): FulfilledPromise
+    {
+        $dispersions = $this->parameters()['dispersions'] ?? [];
+
+        if ($dispersions) {
+            $parentCredit = $this->parameters()['instrument']['credit'] ?? null;
+
+            return $this->response(200, [
+                'status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-22T16:08:19-05:00')->toArray(),
+                'dispersions' => array_map(function (array $dispersion) use ($parentCredit) {
+                    $credit = $dispersion['instrument']['credit'] ?? $parentCredit;
+                    $child = [
+                        'agreementType' => $dispersion['payment']['agreementType'],
+                        'agreement' => $dispersion['payment']['agreement'] ?? null,
+                        'reference' => $dispersion['payment']['reference'],
+                        'provider' => 'PAYSTUDIO',
+                    ];
+
+                    if (!$credit) {
+                        return ['status' => Status::quick(StatusType::FAILED, 'BR', 'No se ha provisto un tipo de crédito válido', '2021-09-22T16:08:19-05:00')->toArray(), ...$child];
+                    }
+
+                    $total = $dispersion['payment']['amount']['total'];
+
+                    return [
+                        'status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-22T16:08:19-05:00')->toArray(),
+                        ...$child,
+                        'values' => ['original' => $total, 'installment' => round($total / $credit['installment'], 2), 'interest' => 0, 'total' => $total],
+                        'conversion' => null,
+                        'additional' => ['interestQueryCode' => 'IQC-' . ($dispersion['payment']['agreement'] ?? 'MAIN')],
+                    ];
+                }, $dispersions),
+            ]);
+        }
+
+        $total = $this->parameters()['payment']['amount']['total'] ?? 0;
+        $installments = $this->parameters()['instrument']['credit']['installment'] ?? 1;
+
+        return $this->response(200, [
+            'status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-22T16:08:19-05:00')->toArray(),
+            'provider' => 'PAYSTUDIO',
+            'values' => ['original' => $total, 'installment' => $total / $installments, 'interest' => 0, 'total' => $total],
+            'conversion' => null,
+            'additional' => ['interestQueryCode' => 'IQC-123'],
+        ]);
+    }
+
+    private function gatewayTokenize(): FulfilledPromise
+    {
+        $number = $this->parameters()['instrument']['card']['number'] ?? '';
+
+        if (($this->parameters()['subscription']['reference'] ?? '') === 'REJECTED') {
+            return $this->response(200, [
+                'status' => Status::quick(StatusType::REJECTED, 'NV', 'La tarjeta no pudo ser validada', '2021-09-22T16:08:19-05:00')->toArray(),
+                'provider' => 'PAYSTUDIO',
+            ]);
+        }
+
+        return $this->response(200, [
+            'status' => Status::quick(StatusType::OK, '00', 'Proceso satisfactorio', '2021-09-22T16:08:19-05:00')->toArray(),
+            'provider' => 'PAYSTUDIO',
+            'instrument' => [
+                'token' => [
+                    'token' => 'e07ca9986cf0ecac8a557322ab4c4fe0e2c8d9cbab4f1ab4a0d4c5b5f4c1e6d7',
+                    'subtoken' => '8613420011350081',
+                    'franchise' => 'visa',
+                    'franchiseName' => 'Visa',
+                    'issuerName' => 'BANCO DE PRUEBAS',
+                    'lastDigits' => substr($number, -4),
+                    'validUntil' => '2029-12-31',
+                    'bin' => substr($number, 0, 6),
+                ],
+            ],
+        ]);
+    }
+
+    private function gatewayInvalidate(): FulfilledPromise
+    {
+        $token = $this->parameters()['instrument']['token'] ?? [];
+
+        if (($token['token'] ?? $token['subtoken'] ?? null) === 'NOT_FOUND') {
+            return $this->response(400, ['status' => Status::quick(StatusType::FAILED, 'XN', 'No se ha encontrado un token con la información provista', '2021-09-22T16:08:19-05:00')->toArray()]);
+        }
+
+        return $this->response(200, ['status' => Status::quick(StatusType::OK, '00', 'La petición se ha procesado correctamente', '2021-09-22T16:08:19-05:00')->toArray()]);
+    }
+
+    private function gatewayTransaction(): FulfilledPromise
+    {
+        $parameters = $this->parameters();
+
+        if (($parameters['internalReference'] ?? null) === 404) {
+            return $this->response(400, ['status' => Status::quick(StatusType::FAILED, 'X3', 'No existe la transacción que busca', '2021-09-20T21:56:29-05:00')->toArray()]);
+        }
+
+        $type = match ($parameters['action'] ?? null) {
+            'reverse', 'refund' => 'REFUND',
+            'checkout' => 'CHECKOUT',
+            'reauthorization' => 'REAUTHORIZATION',
+            'confirm' => 'AUTH_CONFIRM',
+            'cancel' => 'AUTH_CANCEL',
+            default => throw new Exception('No gateway transaction action mocked ' . ($parameters['action'] ?? '')),
+        };
+
+        return $this->response(200, $this->gatewayTransactionData(array_filter([
+            'internalReference' => $parameters['internalReference'] + 1,
+            'type' => $type,
+            'amount' => $parameters['payment']['amount'] ?? null,
+        ])));
+    }
+
     private function handleAuthentication(string $path): void
     {
         $auth = $this->parameters['auth'] ?? null;
@@ -276,7 +532,7 @@ class RestCarrierMock
             throw new Exception('Autenticación fallida 101', 101);
         }
 
-        $algorithms = str_starts_with($path, '/api/gateway/') ? ['sha256'] : ['sha1', 'sha256'];
+        $algorithms = str_starts_with($path, '/api/gateway/') || str_starts_with($path, '/gateway/') ? ['sha256'] : ['sha1', 'sha256'];
         $digests = array_map(
             fn (string $algorithm) => base64_encode(hash($algorithm, base64_decode($auth['nonce']) . $auth['seed'] . self::TRAN_KEY, true)),
             $algorithms,

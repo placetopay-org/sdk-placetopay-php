@@ -8,8 +8,8 @@ use PlacetoPay\PlacetoPaySdk\Entities\Instrument;
 use PlacetoPay\PlacetoPaySdk\Entities\Person;
 use PlacetoPay\PlacetoPaySdk\Entities\Token;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
-use PlacetoPay\PlacetoPaySdk\Message\CollectRequest;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CollectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class ConstructorTest extends BaseTestCase

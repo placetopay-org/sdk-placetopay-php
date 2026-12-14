@@ -2,6 +2,10 @@
 
 namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
 
+use PlacetoPay\PlacetoPaySdk\Entities\Instrument;
+use PlacetoPay\PlacetoPaySdk\Entities\Person;
+use PlacetoPay\PlacetoPaySdk\Entities\Token;
+use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Message\CollectRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
@@ -48,7 +52,7 @@ class CollectRequestTest extends BaseTestCase
                 'initiatorIndicator' =>  'AGENT',
             ],
         ];
-        $request = new CollectRequest($data);
+        $request = CollectRequest::fromArray($data);
 
         $this->assertEquals($data['instrument']['credit']['code'], $request->instrument()->credit()->code());
         $this->assertEquals($data['instrument']['credit']['type'], $request->instrument()->credit()->type());
@@ -59,5 +63,28 @@ class CollectRequestTest extends BaseTestCase
         $this->assertEquals($data, $request->toArray());
         $this->assertEquals($data['metadata'], $request->metadata());
         $this->assertEquals($data['provider'], $request->provider());
+    }
+
+    public function testItBuildsACollectRequestWithNamedArguments(): void
+    {
+        $request = new CollectRequest(
+            instrument: new Instrument(token: new Token(token: 'a_token')),
+            provider: 'PROVIDER',
+            payer: new Person(document: '1040035000', documentType: 'CC', name: 'John'),
+            returnUrl: 'https://example.com/return',
+        );
+
+        $this->assertSame('John', $request->payer()->name());
+        $this->assertSame('a_token', $request->instrument()->token()->token());
+        $this->assertSame('PROVIDER', $request->provider());
+        $this->assertSame('https://example.com/return', $request->returnUrl());
+    }
+
+    public function testItRequiresThePayer(): void
+    {
+        $this->expectException(PlacetoPayException::class);
+        $this->expectExceptionMessage('The payer is required to collect');
+
+        new CollectRequest(instrument: new Instrument());
     }
 }

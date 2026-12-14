@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+### Added
+- New Checkout operations: cancel sessions, transaction actions (checkout, reauthorize, confirm, cancel), token invalidation and instrument information.
+- Preauthorization sessions and partial refunds.
+
+### Changed
+- **Breaking:** `Carrier` declares the new operations, custom carriers must implement them.
+- **Breaking:** the tranKey is digested with sha256 by default, use the `algorithm` setting to keep sha1.
+
+### Fixed
+- `Notification` validates the sha256 signatures.
+
 ## [2.0.0] - 2026-12-14
 - Update the SDK to PHP 8.1, see the upgrading guide in the README for the breaking changes.
 - Entities use PHP 8 constructors with promoted properties and a `fromArray()` factory, `LoaderTrait` was removed.

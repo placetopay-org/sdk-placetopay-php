@@ -2,6 +2,8 @@
 
 namespace PlacetoPay\PlacetoPaySdk\Tests\Messages;
 
+use PlacetoPay\PlacetoPaySdk\Entities\Amount;
+use PlacetoPay\PlacetoPaySdk\Entities\DispersionPayment;
 use PlacetoPay\PlacetoPaySdk\Entities\PaymentModifier;
 use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
@@ -227,5 +229,34 @@ class RedirectRequestTest extends BaseTestCase
         $this->assertSame('checkin', $request->toArray()['type']);
         $this->assertSame(['requiresConfirmation' => true], $request->toArray()['metadata']);
         $this->assertArrayNotHasKey('type', (RedirectRequest::fromArray($this->baseRequest()))->toArray());
+    }
+
+    public function testItBuildsTheSameRequestFromConstructorAndFromArray(): void
+    {
+        $data = [
+            'payment' => [
+                'reference' => 'REF_001',
+                'description' => 'Testing payment',
+                'amount' => ['currency' => 'USD', 'total' => 120],
+            ],
+            'expiration' => '2030-01-01T00:00:00+00:00',
+            'returnUrl' => 'https://example.com/return',
+            'ipAddress' => '127.0.0.1',
+            'userAgent' => 'Testing',
+        ];
+
+        $request = new RedirectRequest(
+            returnUrl: 'https://example.com/return',
+            ipAddress: '127.0.0.1',
+            userAgent: 'Testing',
+            payment: new DispersionPayment(
+                reference: 'REF_001',
+                description: 'Testing payment',
+                amount: new Amount(currency: 'USD', total: 120),
+            ),
+            expiration: '2030-01-01T00:00:00+00:00',
+        );
+
+        $this->assertEquals(RedirectRequest::fromArray($data)->toArray(), $request->toArray());
     }
 }

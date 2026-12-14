@@ -2,17 +2,22 @@
 
 ## [Unreleased]
 
-## [2.1.0] - 2026-12-14
+## [2.2.0] - 2026-12-14
 ### Added
 - `Gateway` client to process payments, query transactions and tokenize cards through the Gateway API.
+
+### Changed
+- **Breaking:** the messages moved to the `Message\Placetopay` and `Message\Gateway` namespaces.
+- The logger masks the sensitive data of the instrument.
+
+## [2.1.0] - 2026-12-14
+### Added
 - New Checkout operations: cancel sessions, transaction actions (checkout, reauthorize, confirm, cancel), token invalidation and instrument information.
 - Preauthorization sessions and partial refunds.
 
 ### Changed
-- **Breaking:** the messages moved to the `Message\Placetopay` and `Message\Gateway` namespaces.
 - **Breaking:** `Carrier` declares the new operations, custom carriers must implement them.
 - **Breaking:** the tranKey is digested with sha256 by default, use the `algorithm` setting to keep sha1.
-- The logger masks the sensitive data of the instrument.
 
 ### Fixed
 - `Notification` validates the sha256 signatures.

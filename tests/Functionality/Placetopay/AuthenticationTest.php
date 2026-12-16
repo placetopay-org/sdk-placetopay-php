@@ -59,7 +59,6 @@ class AuthenticationTest extends BaseTestCase
         $this->assertEquals('Xi5xrRwrqPU21WE2JI4hyMaCvQ8=', $sha1->asArray()['tranKey'], 'Trankey with sha1 matches');
 
         $this->assertNotEmpty($auth->digest(false));
-        $this->assertInstanceOf(\SoapHeader::class, $auth->asSoapHeader());
     }
 
     public function testItHandlesCorrectlyABadRequest()

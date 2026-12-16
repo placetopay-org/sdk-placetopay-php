@@ -4,9 +4,6 @@ namespace PlacetoPay\PlacetoPaySdk\Authentication;
 
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Helpers\Settings;
-use SoapHeader;
-use SoapVar;
-use stdClass;
 
 /**
  * Class Authentication
@@ -14,9 +11,6 @@ use stdClass;
  */
 class Authentication
 {
-    public const WSU = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd';
-    public const WSSE = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd';
-
     private readonly string $login;
     private readonly string $tranKey;
     private readonly array $additional;
@@ -88,23 +82,6 @@ class Authentication
         }
 
         return $this;
-    }
-
-    /**
-     * Parses the entity as a SOAP Header, requires ext-soap.
-     */
-    public function asSoapHeader(): SoapHeader
-    {
-        $UsernameToken = new stdClass();
-        $UsernameToken->Username = new SoapVar($this->login(), XSD_STRING, null, self::WSSE, null, self::WSSE);
-        $UsernameToken->Password = new SoapVar($this->digest(), XSD_STRING, 'PasswordDigest', null, 'Password', self::WSSE);
-        $UsernameToken->Nonce = new SoapVar($this->getNonce(), XSD_STRING, null, self::WSSE, null, self::WSSE);
-        $UsernameToken->Created = new SoapVar($this->getSeed(), XSD_STRING, null, self::WSU, null, self::WSU);
-
-        $security = new stdClass();
-        $security->UsernameToken = new SoapVar($UsernameToken, SOAP_ENC_OBJECT, null, self::WSSE, 'UsernameToken', self::WSSE);
-
-        return new SoapHeader(self::WSSE, 'Security', $security, true);
     }
 
     public function asArray(): array

@@ -4,6 +4,9 @@
 ### Changed
 - **Breaking:** the carrier layer was removed, `PlacetoPay` and `Gateway` send the requests directly. `Carrier`, `RestCarrier`, `GatewayCarrier` and `Settings::carrier()` no longer exist.
 
+### Removed
+- **Breaking:** `Authentication::asSoapHeader()` and the `WSU`/`WSSE` constants.
+
 ## [2.2.0] - 2026-12-14
 ### Added
 - `Gateway` client to process payments, query transactions and tokenize cards through the Gateway API.

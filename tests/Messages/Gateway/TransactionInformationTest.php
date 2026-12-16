@@ -5,13 +5,13 @@ namespace PlacetoPay\PlacetoPaySdk\Tests\Messages\Gateway;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\TransactionInformation;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class TransactionInformationTest extends BaseTestCase
 {
     private function data(array $overrides = []): array
     {
-        return RestCarrierMock::instance()->gatewayTransactionData($overrides);
+        return ClientMock::instance()->gatewayTransactionData($overrides);
     }
 
     public function testItParsesTheTransaction()

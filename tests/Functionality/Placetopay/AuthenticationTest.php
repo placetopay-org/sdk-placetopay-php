@@ -2,11 +2,11 @@
 
 namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality\Placetopay;
 
-use PlacetoPay\PlacetoPaySdk\Carrier\Authentication;
+use PlacetoPay\PlacetoPaySdk\Authentication\Authentication;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class AuthenticationTest extends BaseTestCase
 {
@@ -89,7 +89,7 @@ class AuthenticationTest extends BaseTestCase
     {
         $this->getService()->query(10012);
 
-        $this->assertSame(self::digest('sha256'), RestCarrierMock::instance()->parameters()['auth']['tranKey']);
+        $this->assertSame(self::digest('sha256'), ClientMock::instance()->parameters()['auth']['tranKey']);
         $this->assertSame('sha256', $this->getSettings()->algorithm());
     }
 
@@ -98,10 +98,10 @@ class AuthenticationTest extends BaseTestCase
         $service = $this->getService(['algorithm' => 'sha1']);
 
         $service->query(10012);
-        $this->assertSame(self::digest('sha1'), RestCarrierMock::instance()->parameters()['auth']['tranKey']);
+        $this->assertSame(self::digest('sha1'), ClientMock::instance()->parameters()['auth']['tranKey']);
 
         $service->invalidateToken(['instrument' => ['token' => ['token' => self::TOKEN]]]);
-        $this->assertSame(self::digest('sha1'), RestCarrierMock::instance()->parameters()['auth']['tranKey']);
+        $this->assertSame(self::digest('sha1'), ClientMock::instance()->parameters()['auth']['tranKey']);
     }
 
     public function testItAlwaysDigestsTheGatewayRequestsWithSha256()
@@ -109,10 +109,10 @@ class AuthenticationTest extends BaseTestCase
         $service = $this->getService(['algorithm' => 'sha1']);
 
         $this->assertTrue($service->tokenInformation(['instrument' => ['token' => ['token' => self::TOKEN]]])->isSuccessful());
-        $this->assertSame(self::digest('sha256'), RestCarrierMock::instance()->parameters()['auth']['tranKey']);
+        $this->assertSame(self::digest('sha256'), ClientMock::instance()->parameters()['auth']['tranKey']);
 
         $this->assertTrue($service->instrumentInformation(['instrument' => ['token' => ['token' => self::TOKEN]]])->isSuccessful());
-        $this->assertSame(self::digest('sha256'), RestCarrierMock::instance()->parameters()['auth']['tranKey']);
+        $this->assertSame(self::digest('sha256'), ClientMock::instance()->parameters()['auth']['tranKey']);
     }
 
     public function testItRejectsAnUnknownAlgorithm()
@@ -125,8 +125,8 @@ class AuthenticationTest extends BaseTestCase
 
     private static function digest(string $algorithm): string
     {
-        $auth = RestCarrierMock::instance()->parameters()['auth'];
+        $auth = ClientMock::instance()->parameters()['auth'];
 
-        return base64_encode(hash($algorithm, base64_decode($auth['nonce']) . $auth['seed'] . RestCarrierMock::TRAN_KEY, true));
+        return base64_encode(hash($algorithm, base64_decode($auth['nonce']) . $auth['seed'] . ClientMock::TRAN_KEY, true));
     }
 }

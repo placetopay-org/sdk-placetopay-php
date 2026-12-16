@@ -1,6 +1,8 @@
 ## Changelog
 
 ## [Unreleased]
+### Changed
+- **Breaking:** the carrier layer was removed, `PlacetoPay` and `Gateway` send the requests directly. `Carrier`, `RestCarrier`, `GatewayCarrier` and `Settings::carrier()` no longer exist.
 
 ## [2.2.0] - 2026-12-14
 ### Added

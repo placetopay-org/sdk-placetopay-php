@@ -8,7 +8,7 @@ use PlacetoPay\PlacetoPaySdk\Enums\TransactionAction;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class ServiceTransactionTest extends BaseTestCase
 {
@@ -120,7 +120,7 @@ class ServiceTransactionTest extends BaseTestCase
 
     private function sentTransaction(): array
     {
-        $parameters = RestCarrierMock::instance()->parameters();
+        $parameters = ClientMock::instance()->parameters();
         unset($parameters['auth']);
 
         return $parameters;

@@ -13,7 +13,7 @@ use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
 use Psr\Http\Message\RequestInterface;
 
-class RestCarrierMock
+class ClientMock
 {
     public const TRAN_KEY = 'kXf6FDYdQTH4dhwWs3Ue';
 

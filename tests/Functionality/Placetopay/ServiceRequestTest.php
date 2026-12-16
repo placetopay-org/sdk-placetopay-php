@@ -7,7 +7,7 @@ use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayServiceException;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class ServiceRequestTest extends BaseTestCase
 {
@@ -19,7 +19,7 @@ class ServiceRequestTest extends BaseTestCase
             ],
         ])->request($this->baseRequest());
 
-        $this->assertArrayHasKey('X-TEST-HEADER', RestCarrierMock::instance()->headers());
+        $this->assertArrayHasKey('X-TEST-HEADER', ClientMock::instance()->headers());
     }
 
     public function testItFailsIfTheRequestIsNotAccepted()

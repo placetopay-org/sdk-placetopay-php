@@ -4,7 +4,7 @@ namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality\Gateway;
 
 use PlacetoPay\PlacetoPaySdk\Gateway;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 use Psr\Log\AbstractLogger;
 
 abstract class GatewayTestCase extends BaseTestCase
@@ -52,7 +52,7 @@ abstract class GatewayTestCase extends BaseTestCase
 
     protected function sent(): array
     {
-        return RestCarrierMock::instance()->parameters();
+        return ClientMock::instance()->parameters();
     }
 
     protected function logger(): AbstractLogger

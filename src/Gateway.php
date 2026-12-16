@@ -2,7 +2,6 @@
 
 namespace PlacetoPay\PlacetoPaySdk;
 
-use PlacetoPay\PlacetoPaySdk\Carrier\GatewayCarrier;
 use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\GatewayAction;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
@@ -18,11 +17,13 @@ use PlacetoPay\PlacetoPaySdk\Message\Gateway\TransactionRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
+use PlacetoPay\PlacetoPaySdk\Traits\SendsRequests;
 
 class Gateway
 {
+    use SendsRequests;
+
     protected readonly Settings $settings;
-    protected readonly GatewayCarrier $carrier;
 
     /**
      * @throws PlacetoPayException
@@ -30,12 +31,11 @@ class Gateway
     public function __construct(array $data)
     {
         $this->settings = new Settings($data);
-        $this->carrier = new GatewayCarrier($this->settings);
     }
 
     public function information(mixed $request): InstrumentInformation
     {
-        return $this->carrier->information($this->informationRequest($request));
+        return InstrumentInformation::fromArray($this->send('gateway/information', $this->informationRequest($request)->toArray()));
     }
 
     public function interests(mixed $request): InterestsResponse
@@ -46,7 +46,7 @@ class Gateway
             throw PlacetoPayException::forDataNotProvided('The payment is required to calculate the interests');
         }
 
-        return $this->carrier->interests($request);
+        return InterestsResponse::fromArray($this->send('gateway/interests', $request->toArray()));
     }
 
     public function process(mixed $request): TransactionInformation
@@ -57,7 +57,7 @@ class Gateway
             default => throw new PlacetoPayException('Wrong process request'),
         };
 
-        return $this->carrier->process($request);
+        return TransactionInformation::fromArray($this->send('gateway/process', $request->toArray()));
     }
 
     public function tokenize(mixed $request): TokenizeResponse
@@ -68,7 +68,7 @@ class Gateway
             default => throw new PlacetoPayException('Wrong tokenize request'),
         };
 
-        return $this->carrier->tokenize($request);
+        return TokenizeResponse::fromArray($this->send('gateway/tokenize', $request->toArray()));
     }
 
     /**
@@ -82,17 +82,20 @@ class Gateway
             default => throw new PlacetoPayException('Wrong instrument request'),
         };
 
-        return $this->carrier->invalidateToken($request);
+        return StatusResponse::fromArray($this->send('gateway/invalidate', $request->toArray()));
     }
 
     public function query(int $internalReference): TransactionInformation
     {
-        return $this->carrier->query($internalReference);
+        return TransactionInformation::fromArray($this->send('gateway/query', ['internalReference' => $internalReference]));
     }
 
     public function search(string $reference, AmountBase|array $amount): SearchResponse
     {
-        return $this->carrier->search($reference, is_array($amount) ? AmountBase::fromArray($amount) : $amount);
+        return SearchResponse::fromArray($this->send('gateway/search', [
+            'reference' => $reference,
+            'amount' => (is_array($amount) ? AmountBase::fromArray($amount) : $amount)->toArray(),
+        ]));
     }
 
     public function transaction(mixed $request): TransactionInformation
@@ -103,7 +106,7 @@ class Gateway
             default => throw new PlacetoPayException('Wrong transaction request'),
         };
 
-        return $this->carrier->transaction($request);
+        return TransactionInformation::fromArray($this->send('gateway/transaction', $request->toArray()));
     }
 
     public function reverse(int $internalReference, string $authorization = ''): TransactionInformation
@@ -153,5 +156,10 @@ class Gateway
             $request instanceof InformationRequest => $request,
             default => throw new PlacetoPayException('Wrong information request'),
         };
+    }
+
+    private function send(string $endpoint, array $arguments): array
+    {
+        return $this->makeRequest($this->settings->baseUrl($endpoint), $arguments);
     }
 }

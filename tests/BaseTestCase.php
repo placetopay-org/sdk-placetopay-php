@@ -5,16 +5,16 @@ namespace PlacetoPay\PlacetoPaySdk\Tests;
 use PHPUnit\Framework\TestCase;
 use PlacetoPay\PlacetoPaySdk\Helpers\Settings;
 use PlacetoPay\PlacetoPaySdk\PlacetoPay;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class BaseTestCase extends TestCase
 {
     public function getDefaultSettings(array $overrides = []): array
     {
         return array_replace([
-            'client' => RestCarrierMock::client(),
+            'client' => ClientMock::client(),
             'login' => 'not_the_real_login_obviously',
-            'tranKey' => RestCarrierMock::TRAN_KEY,
+            'tranKey' => ClientMock::TRAN_KEY,
             'baseUrl' => 'https://checkout-test.placetopay.com',
         ], $overrides);
     }

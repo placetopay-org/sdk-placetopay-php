@@ -7,13 +7,13 @@ use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\SearchResponse;
 use PlacetoPay\PlacetoPaySdk\Message\Gateway\TransactionInformation;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class SearchResponseTest extends BaseTestCase
 {
     private function transaction(int $internalReference, StatusType $status = StatusType::APPROVED): array
     {
-        return RestCarrierMock::instance()->gatewayTransactionData([
+        return ClientMock::instance()->gatewayTransactionData([
             'internalReference' => $internalReference,
             'status' => Status::quick($status, '00', 'Message', '2021-09-20T21:56:29-05:00')->toArray(),
         ]);

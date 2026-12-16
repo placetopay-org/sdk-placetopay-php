@@ -6,7 +6,7 @@ use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\ReverseResponse;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class ServiceReverseTest extends BaseTestCase
 {
@@ -64,14 +64,14 @@ class ServiceReverseTest extends BaseTestCase
     {
         $this->getService()->reverse(1519097768);
 
-        $this->assertArrayNotHasKey('amount', RestCarrierMock::instance()->parameters());
+        $this->assertArrayNotHasKey('amount', ClientMock::instance()->parameters());
     }
 
     public function testItReversesPartOfTheTransaction()
     {
         $response = $this->getService()->reverse(1519097768, ['currency' => 'COP', 'total' => 3000]);
 
-        $parameters = RestCarrierMock::instance()->parameters();
+        $parameters = ClientMock::instance()->parameters();
         $this->assertSame('reverse', $parameters['action']);
         $this->assertSame(1519097768, $parameters['internalReference']);
         $this->assertEquals(['currency' => 'COP', 'total' => 3000], $parameters['amount']);
@@ -83,6 +83,6 @@ class ServiceReverseTest extends BaseTestCase
     {
         $this->getService()->reverse(1519097768, AmountBase::fromArray(['currency' => 'USD', 'total' => 12.5]));
 
-        $this->assertEquals(['currency' => 'USD', 'total' => 12.5], RestCarrierMock::instance()->parameters()['amount']);
+        $this->assertEquals(['currency' => 'USD', 'total' => 12.5], ClientMock::instance()->parameters()['amount']);
     }
 }

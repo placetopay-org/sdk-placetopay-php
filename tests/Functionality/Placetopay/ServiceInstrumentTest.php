@@ -8,7 +8,7 @@ use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
 use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
-use PlacetoPay\PlacetoPaySdk\Tests\Mocks\RestCarrierMock;
+use PlacetoPay\PlacetoPaySdk\Tests\Mocks\ClientMock;
 
 class ServiceInstrumentTest extends BaseTestCase
 {
@@ -21,7 +21,7 @@ class ServiceInstrumentTest extends BaseTestCase
             'instrument' => ['token' => ['token' => self::TOKEN]],
         ]);
 
-        $parameters = RestCarrierMock::instance()->parameters();
+        $parameters = ClientMock::instance()->parameters();
         $this->assertSame(['token' => ['token' => self::TOKEN]], $parameters['instrument']);
         $this->assertSame('en_US', $parameters['locale']);
         $this->assertTrue($response->isSuccessful());
@@ -32,8 +32,8 @@ class ServiceInstrumentTest extends BaseTestCase
     {
         $this->getService()->invalidateToken(['instrument' => ['token' => ['subtoken' => '8740257204881112']]]);
 
-        $this->assertSame(['token' => ['subtoken' => '8740257204881112']], RestCarrierMock::instance()->parameters()['instrument']);
-        $this->assertArrayNotHasKey('locale', RestCarrierMock::instance()->parameters());
+        $this->assertSame(['token' => ['subtoken' => '8740257204881112']], ClientMock::instance()->parameters()['instrument']);
+        $this->assertArrayNotHasKey('locale', ClientMock::instance()->parameters());
     }
 
     public function testItHandlesAnInvalidToken()

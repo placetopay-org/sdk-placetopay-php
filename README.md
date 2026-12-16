@@ -340,3 +340,7 @@ $request = RedirectRequest::fromArray($data);
 - [ ] `CollectRequest::payer()` is inherited from `RedirectRequest` and returns `?Person`, the payer is still validated when the request is created
 - [ ] Attributes not provided take a default value (empty string, `0`, `false` or `null`) instead of being left uninitialized
 
+
+## License
+
+The MIT License (MIT), see [LICENSE](LICENSE).

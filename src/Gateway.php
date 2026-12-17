@@ -109,8 +109,16 @@ class Gateway
         return TransactionInformation::fromArray($this->send('gateway/transaction', $request->toArray()));
     }
 
-    public function reverse(int $internalReference, string $authorization = ''): TransactionInformation
+    /**
+     * @param string $authorization Authorization code of the transaction to reverse
+     * @throws PlacetoPayException
+     */
+    public function reverse(int $internalReference, string $authorization): TransactionInformation
     {
+        if ($authorization === '') {
+            throw PlacetoPayException::forDataNotProvided('The authorization is required to reverse');
+        }
+
         return $this->action($internalReference, GatewayAction::REVERSE, null, $authorization);
     }
 

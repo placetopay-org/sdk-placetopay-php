@@ -3,6 +3,7 @@
 namespace PlacetoPay\PlacetoPaySdk\Tests\Functionality\Gateway;
 
 use PlacetoPay\PlacetoPaySdk\Enums\StatusType;
+use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 
 class TransactionTest extends GatewayTestCase
 {
@@ -70,7 +71,7 @@ class TransactionTest extends GatewayTestCase
     {
         $gateway = $this->gateway();
 
-        $this->assertTrue($gateway->reverse(455)->isApproved());
+        $this->assertTrue($gateway->reverse(455, '000000')->isApproved());
         $this->assertSame('reverse', $this->sent()['action']);
         $this->assertArrayNotHasKey('payment', $this->sent());
 
@@ -84,9 +85,17 @@ class TransactionTest extends GatewayTestCase
         $this->assertSame('cancel', $this->sent()['action']);
     }
 
+    public function testItRequiresTheAuthorizationToReverse()
+    {
+        $this->expectException(PlacetoPayException::class);
+        $this->expectExceptionMessage('The authorization is required to reverse');
+
+        $this->gateway()->reverse(455, '');
+    }
+
     public function testItHandlesAFailedTransactionAction()
     {
-        $response = $this->gateway()->reverse(404);
+        $response = $this->gateway()->reverse(404, '000000');
 
         $this->assertFalse($response->isSuccessful());
         $this->assertSame(StatusType::FAILED, $response->status()->type());

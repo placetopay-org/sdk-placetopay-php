@@ -256,8 +256,8 @@ Split the charge among several agreements with `dispersions` (each store with it
 $gateway->query($internalReference);
 $gateway->search($reference, ['currency' => 'CLP', 'total' => 15000])->transactions(); // When the internalReference was lost
 
-// The authorization of the original transaction is optional, send it when the service requires it to match
-$gateway->reverse($internalReference, $authorization);
+$gateway->reverse($internalReference, $authorization); // The authorization of the original transaction is required
+// On the other actions the authorization is optional, send it when the service requires it to match
 $gateway->refund($internalReference, ['currency' => 'CLP', 'total' => 5000], $authorization); // Without an amount, the whole transaction
 $gateway->checkout($internalReference, ['currency' => 'CLP', 'total' => 12000], $authorization); // Capture a checkin
 $gateway->reauthorize($internalReference, ['currency' => 'CLP', 'total' => 20000], $authorization);
@@ -266,6 +266,19 @@ $gateway->cancel($internalReference);
 ```
 
 See [examples/gateway](examples/gateway), one file per operation: [information.php](examples/gateway/information.php), [process.php](examples/gateway/process.php), [process-token.php](examples/gateway/process-token.php), [query.php](examples/gateway/query.php), [search.php](examples/gateway/search.php), [refund.php](examples/gateway/refund.php), [tokenize.php](examples/gateway/tokenize.php) and [invalidate-token.php](examples/gateway/invalidate-token.php). For a Checkout session with recurring payments see [examples/placetopay/recurring.php](examples/placetopay/recurring.php).
+
+## Testing portal
+
+[examples/portal](examples/portal) is a local page to try every Checkout and Gateway operation from the browser against
+the sandbox, with a menu for each one. Copy `.env.example` to `.env` with the credentials of your sites (the examples
+read it too), then run
+
+```sh
+php -S 127.0.0.1:8090 examples/portal/server.php
+```
+
+and open `http://127.0.0.1:8090`. After paying a session, Checkout returns to the portal, which shows the result of the
+session and the token of the subscriptions.
 
 ## Upgrading to the PHP 8.1 version
 

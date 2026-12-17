@@ -1,6 +1,9 @@
 ## Changelog
 
 ## [Unreleased]
+### Added
+- Testing portal on `examples/portal` to try every Checkout and Gateway operation from the browser.
+
 ### Changed
 - **Breaking:** the carrier layer was removed, `PlacetoPay` and `Gateway` send the requests directly. `Carrier`, `RestCarrier`, `GatewayCarrier` and `Settings::carrier()` no longer exist.
 

@@ -6,11 +6,16 @@ use PlacetoPay\PlacetoPaySdk\Contracts\Entity;
 
 class Credit extends Entity
 {
+    /**
+     * @param string $kind Credit kind (ISSUER_NO_FEE, MERCHANT_WITHOUT_INTEREST...), some providers identify
+     * the credit by the kind and the installment instead of the code, type and groupCode.
+     */
     public function __construct(
         protected int $installment,
         protected ?string $code = null,
         protected ?string $type = null,
         protected ?string $groupCode = null,
+        protected string $kind = '',
     ) {
     }
 
@@ -21,6 +26,7 @@ class Credit extends Entity
             code: $data['code'] ?? null,
             type: $data['type'] ?? null,
             groupCode: $data['groupCode'] ?? null,
+            kind: $data['kind'] ?? '',
         );
     }
 
@@ -52,6 +58,11 @@ class Credit extends Entity
         return $this->installment;
     }
 
+    public function kind(): string
+    {
+        return $this->kind;
+    }
+
     public function toArray(): array
     {
         return $this->arrayFilter([
@@ -59,6 +70,7 @@ class Credit extends Entity
             'type' => $this->type(),
             'groupCode' => $this->groupCode(),
             'installment' => $this->installment(),
+            'kind' => $this->kind(),
         ]);
     }
 }

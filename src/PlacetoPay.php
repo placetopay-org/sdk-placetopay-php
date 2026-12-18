@@ -6,22 +6,25 @@ use PlacetoPay\PlacetoPaySdk\Entities\AmountBase;
 use PlacetoPay\PlacetoPaySdk\Enums\TransactionAction;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 use PlacetoPay\PlacetoPaySdk\Helpers\Settings;
-use PlacetoPay\PlacetoPaySdk\Message\CancelSessionResponse;
-use PlacetoPay\PlacetoPaySdk\Message\CollectRequest;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentInformation;
-use PlacetoPay\PlacetoPaySdk\Message\InstrumentRequest;
-use PlacetoPay\PlacetoPaySdk\Message\Notification;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectInformation;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectResponse;
-use PlacetoPay\PlacetoPaySdk\Message\ReverseResponse;
-use PlacetoPay\PlacetoPaySdk\Message\StatusResponse;
-use PlacetoPay\PlacetoPaySdk\Message\TokenInformation;
-use PlacetoPay\PlacetoPaySdk\Message\TransactionRequest;
-use PlacetoPay\PlacetoPaySdk\Message\TransactionResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CancelSessionResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\CollectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\InstrumentRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\Notification;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\ReverseResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\StatusResponse;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TokenInformation;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\TransactionResponse;
+use PlacetoPay\PlacetoPaySdk\Traits\SendsRequests;
 
 class PlacetoPay
 {
+    use SendsRequests;
+
     protected readonly Settings $settings;
 
     /**
@@ -45,17 +48,17 @@ class PlacetoPay
             default => throw PlacetoPayException::forDataNotProvided('Wrong class request'),
         };
 
-        return $this->settings->carrier()->request($redirectRequest);
+        return RedirectResponse::fromArray($this->send('api/session', $redirectRequest->toArray()));
     }
 
     public function query(int $requestId): RedirectInformation
     {
-        return $this->settings->carrier()->query($requestId);
+        return RedirectInformation::fromArray($this->send('api/session/' . $requestId));
     }
 
     public function cancelSession(int $requestId): CancelSessionResponse
     {
-        return $this->settings->carrier()->cancelSession($requestId);
+        return CancelSessionResponse::fromArray($this->send('api/session/' . $requestId . '/cancel'));
     }
 
     /**
@@ -71,12 +74,18 @@ class PlacetoPay
             default => throw new PlacetoPayException('Wrong collect request'),
         };
 
-        return $this->settings->carrier()->collect($collectRequest);
+        return RedirectInformation::fromArray($this->send('api/collect', $collectRequest->toArray()));
     }
 
     public function reverse(int $internalReference, AmountBase|array|null $amount = null): ReverseResponse
     {
-        return $this->settings->carrier()->reverse($internalReference, is_array($amount) ? AmountBase::fromArray($amount) : $amount);
+        $transactionRequest = new TransactionRequest(
+            internalReference: $internalReference,
+            action: TransactionAction::REVERSE,
+            amount: is_array($amount) ? AmountBase::fromArray($amount) : $amount,
+        );
+
+        return ReverseResponse::fromArray($this->send('api/transaction', $transactionRequest->toArray()));
     }
 
     /**
@@ -91,7 +100,7 @@ class PlacetoPay
             default => throw new PlacetoPayException('Wrong transaction request'),
         };
 
-        return $this->settings->carrier()->transaction($transactionRequest);
+        return TransactionResponse::fromArray($this->send('api/transaction', $transactionRequest->toArray()));
     }
 
     /**
@@ -140,7 +149,7 @@ class PlacetoPay
      */
     public function invalidateToken(mixed $instrumentRequest): StatusResponse
     {
-        return $this->settings->carrier()->invalidateToken($this->instrumentRequest($instrumentRequest));
+        return StatusResponse::fromArray($this->send('api/instrument/invalidate', $this->instrumentRequest($instrumentRequest)->toArray()));
     }
 
     /**
@@ -149,7 +158,9 @@ class PlacetoPay
      */
     public function instrumentInformation(mixed $instrumentRequest): InstrumentInformation
     {
-        return $this->settings->carrier()->instrumentInformation($this->instrumentRequest($instrumentRequest));
+        return InstrumentInformation::fromArray(
+            $this->send('api/gateway/information', $this->instrumentRequest($instrumentRequest)->toArray(), Settings::DEFAULT_ALGORITHM)
+        );
     }
 
     /**
@@ -158,7 +169,9 @@ class PlacetoPay
      */
     public function tokenInformation(mixed $instrumentRequest): TokenInformation
     {
-        return $this->settings->carrier()->tokenInformation($this->instrumentRequest($instrumentRequest));
+        return TokenInformation::fromArray(
+            $this->send('api/gateway/token', $this->instrumentRequest($instrumentRequest)->toArray(), Settings::DEFAULT_ALGORITHM)
+        );
     }
 
     public function readNotification(array $data): Notification
@@ -176,5 +189,13 @@ class PlacetoPay
             $instrumentRequest instanceof InstrumentRequest => $instrumentRequest,
             default => throw new PlacetoPayException('Wrong instrument request'),
         };
+    }
+
+    /**
+     * Checkout endpoints digest the tranKey with the configured algorithm, the gateway endpoints always use the default one.
+     */
+    private function send(string $endpoint, array $arguments = [], ?string $algorithm = null): array
+    {
+        return $this->makeRequest($this->settings->baseUrl($endpoint), $arguments, $algorithm ?? $this->settings->algorithm());
     }
 }

@@ -3,9 +3,7 @@
 namespace PlacetoPay\PlacetoPaySdk\Helpers;
 
 use GuzzleHttp\Client;
-use PlacetoPay\PlacetoPaySdk\Carrier\Authentication;
-use PlacetoPay\PlacetoPaySdk\Carrier\RestCarrier;
-use PlacetoPay\PlacetoPaySdk\Contracts\Carrier;
+use PlacetoPay\PlacetoPaySdk\Authentication\Authentication;
 use PlacetoPay\PlacetoPaySdk\Contracts\Entity;
 use PlacetoPay\PlacetoPaySdk\Exceptions\PlacetoPayException;
 
@@ -25,7 +23,6 @@ class Settings extends Entity
     protected readonly Logger $logger;
 
     protected ?Client $client;
-    protected ?Carrier $carrier = null;
 
     /**
      * @throws PlacetoPayException
@@ -109,11 +106,6 @@ class Settings extends Entity
     public function toArray(): array
     {
         return [];
-    }
-
-    public function carrier(): Carrier
-    {
-        return $this->carrier ??= new RestCarrier($this);
     }
 
     public function authentication(?string $algorithm = null): Authentication

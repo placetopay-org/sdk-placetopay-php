@@ -5,7 +5,7 @@ namespace PlacetoPay\PlacetoPaySdk\Tests\Entities;
 use PlacetoPay\PlacetoPaySdk\Entities\Item;
 use PlacetoPay\PlacetoPaySdk\Entities\Payment;
 use PlacetoPay\PlacetoPaySdk\Entities\PaymentModifier;
-use PlacetoPay\PlacetoPaySdk\Message\RedirectRequest;
+use PlacetoPay\PlacetoPaySdk\Message\Placetopay\RedirectRequest;
 use PlacetoPay\PlacetoPaySdk\Tests\BaseTestCase;
 
 class PaymentEntityTest extends BaseTestCase

@@ -1,22 +1,19 @@
 ## Changelog
 
 ## [Unreleased]
+
+## [2.2.0] - 2026-12-18
 ### Added
+- `Gateway` client to process payments, query transactions and tokenize cards through the Gateway API.
 - Testing portal on `examples/portal` to try every Checkout and Gateway operation from the browser.
 
 ### Changed
 - **Breaking:** the carrier layer was removed, `PlacetoPay` and `Gateway` send the requests directly. `Carrier`, `RestCarrier`, `GatewayCarrier` and `Settings::carrier()` no longer exist.
+- **Breaking:** the messages moved to the `Message\Placetopay` and `Message\Gateway` namespaces.
+- The logger masks the sensitive data of the instrument.
 
 ### Removed
 - **Breaking:** `Authentication::asSoapHeader()` and the `WSU`/`WSSE` constants.
-
-## [2.2.0] - 2026-12-14
-### Added
-- `Gateway` client to process payments, query transactions and tokenize cards through the Gateway API.
-
-### Changed
-- **Breaking:** the messages moved to the `Message\Placetopay` and `Message\Gateway` namespaces.
-- The logger masks the sensitive data of the instrument.
 
 ## [2.1.0] - 2026-12-14
 ### Added

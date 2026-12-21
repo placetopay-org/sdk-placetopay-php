@@ -1,6 +1,9 @@
 # PlacetoPay PHP SDK
 
-With this code you will be able to quickly connect with the PlacetoPay Checkout service.
+With this code you will be able to quickly connect with the PlacetoPay services. The SDK offers two clients:
+
+- [PlacetoPay: payment gateway](#placetopay-payment-gateway): use it when you want to use our payment gateway, the user is redirected to PlacetoPay to pay and comes back to your site.
+- [Gateway: direct payments](#gateway-direct-payments): use it when you want to make the payments through the API, without redirecting the user.
 
 In order to see more comprehensive examples of how it works, please refer to the examples and the [documentation](https://docs-gateway.placetopay.com/)
 
@@ -20,7 +23,9 @@ composer require placetopay/placetopay-sdk
 
 Or If you just want to run the examples contained in this project run "composer install" to load the vendor autoload
 
-## Usage
+## PlacetoPay: payment gateway
+
+**When to use it:** when you want to use our payment gateway. You create a session, the user is redirected to PlacetoPay to choose the payment method and pay, and comes back to your site with the result. PlacetoPay handles the card data, so you don't need to be PCI DSS compliant.
 
 Create an object with the configuration required for that instance
 
@@ -169,9 +174,11 @@ $placetopay->invalidateToken($instrument)->isSuccessful();
 
 ## Gateway: direct payments
 
+**When to use it:** when you want to make the payments through the API. Your site collects the card data (or uses a token) and the payment is processed in the same request, without redirecting the user.
+
 `PlacetoPay\PlacetoPaySdk\Gateway` charges a card or a token without redirecting the user. It takes the same settings, with the `baseUrl` of the Gateway API (not Checkout) and the credentials of a site enabled for it. Its requests are always digested with sha256.
 
-Sending the card data requires the merchant to be PCI DSS compliant. The card number, cvv, pin, otp and password are masked on the logs.
+Sending the card data requires the merchant to be PCI DSS compliant. The sensitive data is masked on the logs: the card number, expiration, cvv, pin, otp, password, the token and subtoken, and the authentication (only the login is logged).
 
 ```php
 $gateway = new PlacetoPay\PlacetoPaySdk\Gateway([

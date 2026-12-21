@@ -110,7 +110,8 @@ class ProcessTest extends GatewayTestCase
         $this->assertSame('***', $instrument['card']['cvv']);
         $this->assertSame('***', $instrument['otp']);
         $this->assertSame('***', $instrument['pin']);
-        $this->assertSame('12/29', $instrument['card']['expiration']);
+        $this->assertSame('***', $instrument['card']['expiration']);
+        $this->assertSame(['login'], array_keys($logger->records[0][1]['auth']));
 
         // The request sent to the service keeps the real data
         $this->assertSame('4110760000000081', $this->sent()['instrument']['card']['number']);

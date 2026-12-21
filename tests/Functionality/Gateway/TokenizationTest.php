@@ -66,6 +66,34 @@ class TokenizationTest extends GatewayTestCase
         $this->assertSame('****0081', $logger->records[0][1]['instrument']['card']['number']);
     }
 
+    public function testItDoesNotLogTheTokenOfTheResponse()
+    {
+        $logger = $this->logger();
+
+        $token = $this->gateway(['logger' => $logger])->tokenize($this->tokenizeRequest())->token();
+
+        $logged = json_encode($logger->records);
+        $this->assertStringNotContainsString($token->token(), $logged);
+        $this->assertStringNotContainsString($token->subtoken(), $logged);
+
+        $logged = $logger->records[1][1]['result']['instrument']['token'];
+        $this->assertSame('****' . substr($token->token(), -4), $logged['token']);
+        $this->assertSame('****0081', $logged['subtoken']);
+        $this->assertSame('visa', $logged['franchise']);
+    }
+
+    public function testItDoesNotLogTheTokenOfTheRequest()
+    {
+        $logger = $this->logger();
+        $token = $this->gateway()->tokenize($this->tokenizeRequest())->token();
+
+        $this->gateway(['logger' => $logger])->invalidateToken(['instrument' => ['token' => $token]]);
+
+        $logged = json_encode($logger->records);
+        $this->assertStringNotContainsString($token->token(), $logged);
+        $this->assertStringNotContainsString($token->subtoken(), $logged);
+    }
+
     public function testItInvalidatesAToken()
     {
         $token = $this->gateway()->tokenize($this->tokenizeRequest())->token();

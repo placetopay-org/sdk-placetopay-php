@@ -1,8 +1,6 @@
 ## Changelog
 
 ## [Unreleased]
-### Security
-- The logger no longer writes the tranKey digest, nonce and seed of the authentication (only the login), the card expiration, or the token and subtoken (only their last 4 characters), on the requests or on the responses. The body of the responses is now logged decoded and masked.
 
 ## [2.2.0] - 2026-12-18
 ### Added
